@@ -6,7 +6,7 @@
 
 构建共享 UML 模型，在多张图中展示并增量维护，也可以让 Agent 通过 MCP 跑完整流程。
 
-[最新发布 v0.5.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [v0.6.0 智能模型](#v060-智能模型) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
+[最新发布 v0.6.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [v0.6.0 智能模型](#v060-智能模型) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -54,7 +54,7 @@
 
 ## 快速开始
 
-1. 安装 Java 17 或更高版本，解压 [v0.5.0 可运行 ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip)，在解压目录运行下面的命令。
+1. 安装 Java 17 或更高版本，解压 [v0.6.0 可运行 ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.6.0/EA-Generator-0.6.0-bin.zip)，在解压目录运行下面的命令。
 2. 先校验内置的汽车经销服务模型。这一步只需要 Java。
 
    ```sh
@@ -83,9 +83,9 @@
 *EA 17 在共享 Book 改名及其中一个图元位置修改后，重开工程导出的实际图。*
 
 ```sh
-java -jar target/ea-generator.jar generate examples/shared-library.json --template blank.qea --output library.qea
-java -jar target/ea-generator.jar query library.qea --json
-java -jar target/ea-generator.jar check library.qea --json
+java -jar ea-generator.jar generate examples/shared-library.json --template blank.qea --output library.qea
+java -jar ea-generator.jar query library.qea --json
+java -jar ea-generator.jar check library.qea --json
 ```
 
 使用 `--ir-v2` 导出共享模型 JSON，编辑后继续使用 diff、update 和 rollback 流程应用结构化补丁。[IR v2 与迁移](docs/model-intelligence.md) · [嵌套 UML 示例](examples/nested-behavior.json)
@@ -148,4 +148,4 @@ v0.6.0 的共享模型在三种客户端与格式组合中重开后，保留了�
 
 生成工程需要自行准备空白模板。v0.6.0 支持 QEA/QEAX 的 IR v2 子集结构编辑，删除操作需要明确许可。已有 Jet 工程增量写入仍未支持。[XMI 约定](docs/model-intelligence.md#xmi)覆盖结构子集。行为图及超出此子集的 EA 原生结构需要使用 EA 工程或原始快照。[v0.6.0 兼容性测试报告](docs/ea060-compatibility.md)记录操作级证据和限制。
 
-后续计划包括时序组合片段、活动图异常处理、组件专用接口以及第三方 XMI 互换验证。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+后续计划包括时序组合片段、活动图异常处理、组件专用接口以及第三方 XMI 互换验证。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
