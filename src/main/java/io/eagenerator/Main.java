@@ -19,14 +19,16 @@ import static io.eagenerator.CliFailure.Code.*;
 
 public final class Main {
     private static final int API_VERSION = 1;
-    static final String VERSION = "0.5.0";
+    static final String VERSION = "0.6.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
             java -jar ea-generator.jar validate MODEL.json [--json]
             java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--layout-from PREVIOUS] [--json]
             java -jar ea-generator.jar generate MODEL.json BASE PROJECT [--json]
             java -jar ea-generator.jar inspect PROJECT.eap[x]|PROJECT.qea[x] [--json]
-            java -jar ea-generator.jar export PROJECT [--ir] [--json]
+            java -jar ea-generator.jar export PROJECT [--ir|--ir-v2] [--json]
+            java -jar ea-generator.jar query PROJECT [--json]
+            java -jar ea-generator.jar check PROJECT [--json]
             java -jar ea-generator.jar diff BEFORE AFTER [--json]
             java -jar ea-generator.jar update PROJECT PATCH.json (--dry-run | --backup BACKUP) [--json]
             java -jar ea-generator.jar rollback PROJECT RECEIPT.json --backup BACKUP [--json]
@@ -68,6 +70,11 @@ public final class Main {
                 case "generate" -> generate(words);
                 case "inspect" -> inspect(singlePath(words, command));
                 case "export" -> exportProject(words);
+                case "query" -> {
+                    var snapshot = ProjectSnapshot.read(singlePath(words, command));
+                    yield structured(Map.of("revision", snapshot.revision(), "model", SharedRepository.read(snapshot)));
+                }
+                case "check" -> structured(ModelCheck.run(singlePath(words, command)));
                 case "diff" -> {
                     paths(words, command, 2);
                     yield structured(ModelDiff.compare(Path.of(words.get(0)), Path.of(words.get(1))));
@@ -162,18 +169,22 @@ public final class Main {
         }
         return new Outcome(Map.of("format", format.id(), "backend", format.backend,
                 "storageFormat", inspection.storageFormat(), "tableCount", inspection.tableCount(),
-                "tables", inspection.tables(), "diagrams", inspection.diagrams()), display.toString());
+                "tables", inspection.tables(), "diagrams", inspection.diagrams(), "modelSummary", inspection.modelSummary()),
+                display.toString());
     }
 
     private static UmlModel xmiSource(Path path) throws IOException {
         return path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json")
-                ? ModelInput.read(path).model() : RepositoryModel.project(ProjectSnapshot.read(path));
+                ? ModelInput.read(path).model() : portable(ProjectSnapshot.read(path));
     }
 
     private static Outcome exportProject(List<String> words) throws IOException {
         boolean ir = words.remove("--ir");
+        boolean v2 = words.remove("--ir-v2");
+        if (ir && v2) throw usage("Choose one IR export option.");
         var snapshot = ProjectSnapshot.read(singlePath(words, "export"));
-        if (ir) return structured(RepositoryModel.project(snapshot).canonical());
+        if (v2) return structured(SharedRepository.read(snapshot));
+        if (ir) return structured(portable(snapshot).canonical());
         return structured(Map.of("revision", snapshot.revision(), "snapshot", snapshot));
     }
 
@@ -187,7 +198,16 @@ public final class Main {
         Path file = Path.of(words.get(0));
         Path patch = Path.of(words.get(1));
         Path backup = apply ? Path.of(words.get(3)) : null;
+        var input = StructuralUpdate.read(patch, rollback);
+        if (input != null && input.has("patchVersion")) {
+            return structured(StructuralUpdate.run(file, input, backup, dryRun, rollback));
+        }
         return structured(ProjectUpdate.run(file, ProjectUpdate.readPatch(patch, rollback), backup, dryRun));
+    }
+
+    private static UmlModel portable(ProjectSnapshot snapshot) throws IOException {
+        if (SharedRepository.needsV2(snapshot)) return SharedRepository.read(snapshot).expand();
+        return RepositoryModel.project(snapshot);
     }
 
     private static void paths(List<String> words, String command, int count) {
@@ -217,7 +237,11 @@ public final class Main {
             };
             return Map.of("format", format.id(), "backend", format.backend, "templateRequired", true,
                     "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
-                    "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions);
+                    "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions,
+                    "operationEvidence", Map.of("sevenDiagramGeneration", "Verified", "sharedModelEdit", "Verified",
+                            "sharedNameMemberAndRectangleUpdate", format == Format.EAP ? "Unsupported" : "Verified",
+                            "otherStructuralUpdateAndRollback", format == Format.EAP ? "Unsupported" : "Database-tested",
+                            "otherClientBuilds", "Unverified"));
         }).toList();
         Map<String, Integer> errorCodes = new LinkedHashMap<>();
         for (CliFailure.Code code : CliFailure.Code.values()) errorCodes.put(code.name(), code.exit);
@@ -225,13 +249,15 @@ public final class Main {
         if (version == null) version = VERSION;
         var layoutKinds = Arrays.stream(UmlModel.DiagramKind.values()).filter(UmlModel.DiagramKind::supportsLayout)
                 .map(kind -> kind.id).toList();
-        return new Outcome(Map.of("version", version, "irVersion", UmlModel.VERSION, "json", true,
-                "commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
-                        "xmi-import", "xmi-export", "mcp"),
-                "formats", formats, "exitCodes", errorCodes, "schemaCommand", "capabilities --schema",
-                "diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList(),
-                "multiDiagram", true, "layout", Map.of("diagramKinds", layoutKinds, "previousProjectOption", "--layout-from")),
-                "EA Generator " + version + " | IR 1 | Seven UML diagram kinds | Multi-diagram projects"
+        return new Outcome(Map.ofEntries(Map.entry("version", version), Map.entry("irVersion", 2),
+                Map.entry("irVersions", List.of(1, 2)), Map.entry("json", true),
+                Map.entry("commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
+                        "xmi-import", "xmi-export", "mcp", "query", "check")),
+                Map.entry("formats", formats), Map.entry("exitCodes", errorCodes), Map.entry("schemaCommand", "capabilities --schema"),
+                Map.entry("diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList()),
+                Map.entry("multiDiagram", true), Map.entry("structuralUpdate", Map.of("formats", List.of("qea", "qeax"), "patchVersion", 2)),
+                Map.entry("layout", Map.of("diagramKinds", layoutKinds, "previousProjectOption", "--layout-from"))),
+                "EA Generator " + version + " | IR 1 and 2 | Seven UML diagram kinds | Multi-diagram projects"
                         + System.lineSeparator() + USAGE_TEXT);
     }
 

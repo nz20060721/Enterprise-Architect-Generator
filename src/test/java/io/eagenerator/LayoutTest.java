@@ -49,6 +49,24 @@ final class LayoutTest {
                 && row.path("style").asText().startsWith("Mode=1;")).count());
     }
 
+    @Test
+    void behaviorDiagramsRespectPinnedCoordinatesAndReuseSavedRectangles() throws Exception {
+        Path base = template("qea");
+        var model = (ObjectNode) JSON.readTree(Path.of("examples/order-fulfilment.json").toFile());
+        var names = new java.util.ArrayList<String>();
+        for (JsonNode entry : model.withArray("diagrams")) {
+            ObjectNode element = (ObjectNode) entry.path("elements").get(0);
+            names.add(entry.path("diagram").asText() + "/" + element.path("name").asText());
+            element.putObject("layout").put("x", 1000).put("y", 50).put("width", 155).put("height", 280);
+        }
+        Path pinned = generate(write("behavior-pinned.json", model), base, "behavior-pinned.qea", null);
+        var rectangles = placements(ProjectSnapshot.read(pinned));
+        for (String name : names) assertEquals(new Bounds(1000, 50, 155, 280), rectangles.get(name));
+        for (JsonNode entry : model.withArray("diagrams")) ((ObjectNode) entry.path("elements").get(0)).remove("layout");
+        Path reused = generate(write("behavior-reuse.json", model), base, "behavior-reuse.qea", pinned);
+        assertEquals(rectangles, placements(ProjectSnapshot.read(reused)));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"eap", "qea", "qeax"})
     void preservesEditedLayoutAndHonorsIndependentExplicitFields(String extension) throws Exception {

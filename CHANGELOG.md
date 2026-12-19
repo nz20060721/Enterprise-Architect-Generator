@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Introduce IR v2 with stable EA GUIDs, shared elements and relationships, independent diagram occurrences, nested packages and native containment. Keep IR v1 and legacy JSON.
+- Add guarded structural model edits for QEA/QEAX, including new packages, diagrams, elements, relations, placements and members, element moves, geometry changes and explicit deletion. Add revision-bound backup and rollback verification.
+- Extend automatic and reusable layouts to sequence, activity, state machine and deployment. Add query and check commands and MCP tools.
+- Map boundaries, generalization, interfaces, abstract classes, aggregation, composition, object flows and ports into native EA data. Document shared structural XMI and remaining limitations.
+- Add shared-library and nested UML examples, database regression tests and operation-specific client verification.
+
 ## 0.5.0
 
 - Added automatic layout for use case, class, and component diagrams, with strategies based on actors, class associations, and component dependencies.

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EA Generator UML project model",
-  "description": "IR v1 accepts one diagram, a project with multiple diagrams, or legacy use case JSON. Run validate for ID uniqueness, relationship endpoints and typing, duplicate relationships, diagram name uniqueness, and the UTF-16 length limit.",
-  "oneOf": [{"$ref": "#/$defs/ir"}, {"$ref": "#/$defs/project"}, {"$ref": "#/$defs/legacy"}],
+  "description": "IR v2 defines shared elements and diagram occurrences; IR v1 and legacy use case JSON remain supported. Run validate for cross-reference, semantic and coordinate checks.",
+  "oneOf": [{"$ref": "#/$defs/ir"}, {"$ref": "#/$defs/project"}, {"$ref": "#/$defs/legacy"}, {"$ref": "#/$defs/sharedProject"}],
   "$defs": {
     "ir": {
       "type": "object",
@@ -55,7 +55,7 @@
       "required": ["id", "kind", "name"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
-        "kind": {"enum": ["actor", "useCase"]},
+        "kind": {"enum": ["actor", "useCase", "boundary"]},
         "name": {"$ref": "#/$defs/name"},
         "notes": {"type": ["string", "null"]},
         "layout": {"$ref": "#/$defs/layout"}
@@ -79,7 +79,7 @@
         "additionalProperties": false,
         "required": ["type", "from", "to"],
         "properties": {
-          "type": {"enum": ["association", "include", "extend"]},
+          "type": {"enum": ["association", "include", "extend", "generalization"]},
           "from": {"$ref": "#/$defs/id"},
           "to": {"$ref": "#/$defs/id"}
         }
@@ -107,7 +107,7 @@
       "required": ["id", "kind", "name"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
-        "kind": {"const": "class"},
+        "kind": {"enum": ["class", "interface"]},
         "name": {"$ref": "#/$defs/name"},
         "notes": {"type": ["string", "null"]},
         "attributes": {"type": ["array", "null"], "items": {"$ref": "#/$defs/member"}},
@@ -121,7 +121,7 @@
       "required": ["id", "kind", "name"],
       "properties": {
         "id": {"$ref": "#/$defs/id"},
-        "kind": {"enum": ["component", "interface"]},
+        "kind": {"enum": ["component", "interface", "port"]},
         "name": {"$ref": "#/$defs/name"},
         "notes": {"type": ["string", "null"]},
         "layout": {"$ref": "#/$defs/layout"}
@@ -159,7 +159,7 @@
                 "additionalProperties": false,
                 "required": ["type", "from", "to"],
                 "properties": {
-                  "type": {"enum": ["association"]},
+                  "type": {"enum": ["association", "generalization", "aggregation", "composition", "dependency", "realization"]},
                   "from": {"$ref": "#/$defs/id"},
                   "to": {"$ref": "#/$defs/id"},
                   "name": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]},
@@ -208,6 +208,7 @@
                 "properties": {
                   "id": {"$ref": "#/$defs/id"},
                   "kind": {"enum": ["lifeline", "actor"]},
+                  "layout": {"$ref": "#/$defs/layout"},
                   "name": {"$ref": "#/$defs/name"},
                   "notes": {"type": ["string", "null"]}
                 }
@@ -241,7 +242,8 @@
                 "required": ["id", "kind", "name"],
                 "properties": {
                   "id": {"$ref": "#/$defs/id"},
-                  "kind": {"enum": ["action", "initial", "final", "decision", "merge", "fork", "join", "partition"]},
+                  "kind": {"enum": ["action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object"]},
+                  "layout": {"$ref": "#/$defs/layout"},
                   "name": {"$ref": "#/$defs/name"},
                   "notes": {"type": ["string", "null"]},
                   "lane": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}
@@ -255,7 +257,7 @@
                 "additionalProperties": false,
                 "required": ["type", "from", "to"],
                 "properties": {
-                  "type": {"enum": ["controlFlow"]},
+                  "type": {"enum": ["controlFlow", "objectFlow"]},
                   "from": {"$ref": "#/$defs/id"},
                   "to": {"$ref": "#/$defs/id"},
                   "guard": {"anyOf": [{"$ref": "#/$defs/name"}, {"type": "null"}]}
@@ -277,6 +279,7 @@
                 "properties": {
                   "id": {"$ref": "#/$defs/id"},
                   "kind": {"enum": ["state", "initial", "final"]},
+                  "layout": {"$ref": "#/$defs/layout"},
                   "name": {"$ref": "#/$defs/name"},
                   "notes": {"type": ["string", "null"]}
                 }
@@ -313,6 +316,7 @@
                 "properties": {
                   "id": {"$ref": "#/$defs/id"},
                   "kind": {"enum": ["node", "device", "executionEnvironment", "artifact"]},
+                  "layout": {"$ref": "#/$defs/layout"},
                   "name": {"$ref": "#/$defs/name"},
                   "notes": {"type": ["string", "null"]}
                 }
@@ -335,6 +339,73 @@
           }
         }
       ]
+    },
+    "sharedProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["irVersion", "kind", "model", "projectId", "packages", "elements", "relationships", "diagrams"],
+      "properties": {
+        "irVersion": {"const": 2, "type": "integer"},
+        "kind": {"const": "project"},
+        "model": {"$ref": "#/$defs/name"},
+        "projectId": {"$ref": "#/$defs/id"},
+        "packages": {"type": "array", "items": {"$ref": "#/$defs/sharedPackage"}},
+        "elements": {"type": "array", "items": {"$ref": "#/$defs/sharedElement"}},
+        "relationships": {"type": "array", "items": {"$ref": "#/$defs/sharedRelationship"}},
+        "diagrams": {"type": "array", "items": {"$ref": "#/$defs/sharedDiagram"}}
+      }
+    },
+    "sharedPackage": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"}, "parent": {"$ref": "#/$defs/id"}}
+    },
+    "sharedMember": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "type"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"}, "type": {"$ref": "#/$defs/name"}}
+    },
+    "sharedOperation": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "type"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"}, "type": {"$ref": "#/$defs/name"},
+        "parameters": {"type": "array", "items": {"$ref": "#/$defs/sharedMember"}}
+      }
+    },
+    "sharedElement": {
+      "type": "object", "additionalProperties": false, "required": ["id", "packageId", "kind", "name"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "packageId": {"$ref": "#/$defs/id"}, "parent": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["actor", "useCase", "boundary", "class", "interface", "component", "port", "lifeline", "action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object", "state", "node", "device", "executionEnvironment", "artifact"]},
+        "name": {"$ref": "#/$defs/name"}, "notes": {"type": ["string", "null"]},
+        "attributes": {"type": "array", "items": {"$ref": "#/$defs/sharedMember"}},
+        "operations": {"type": "array", "items": {"$ref": "#/$defs/sharedOperation"}},
+        "isAbstract": {"type": "boolean"}
+      }
+    },
+    "sharedRelationship": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "from", "to"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "from": {"$ref": "#/$defs/id"}, "to": {"$ref": "#/$defs/id"},
+        "type": {"enum": ["association", "include", "extend", "generalization", "aggregation", "composition", "dependency", "realization", "message", "asyncMessage", "reply", "controlFlow", "objectFlow", "transition", "deploy", "communicationPath"]},
+        "name": {"$ref": "#/$defs/name"}, "sourceMultiplicity": {"$ref": "#/$defs/name"},
+        "targetMultiplicity": {"$ref": "#/$defs/name"}, "guard": {"$ref": "#/$defs/name"},
+        "event": {"$ref": "#/$defs/name"}, "effect": {"$ref": "#/$defs/name"}
+      }
+    },
+    "sharedPlacement": {
+      "type": "object", "additionalProperties": false, "required": ["element"],
+      "properties": {
+        "element": {"$ref": "#/$defs/id"}, "layout": {"$ref": "#/$defs/layout"},
+        "style": {"type": "string", "maxLength": 200}
+      }
+    },
+    "sharedDiagram": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "packageId", "name", "placements", "relationships"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "packageId": {"$ref": "#/$defs/id"}, "name": {"$ref": "#/$defs/name"},
+        "kind": {"enum": ["use-case", "class", "component", "sequence", "activity", "state-machine", "deployment"]},
+        "placements": {"type": "array", "items": {"$ref": "#/$defs/sharedPlacement"}},
+        "relationships": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}
+      }
     },
     "project": {
       "type": "object",

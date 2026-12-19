@@ -8,7 +8,8 @@ import java.util.Set;
 
 import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 
-record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams) {
+record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams,
+                @JsonInclude(NON_NULL) SharedModel shared) {
     static final int VERSION = 1;
     static final String PROJECT = "project";
     static final String ACTOR = "actor";
@@ -21,13 +22,17 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
         diagrams = List.copyOf(diagrams);
     }
 
+    UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams) {
+        this(irVersion, kind, model, diagrams, null);
+    }
+
     enum DiagramKind {
-        USE_CASE_DIAGRAM("use-case", "Use Case", Set.of(ACTOR, USE_CASE), Set.of("association", "include", "extend")),
-        CLASS_DIAGRAM("class", "Logical", Set.of(CLASS), Set.of("association")),
-        COMPONENT_DIAGRAM("component", "Component", Set.of(COMPONENT, INTERFACE), Set.of("dependency", "realization")),
+        USE_CASE_DIAGRAM("use-case", "Use Case", Set.of(ACTOR, USE_CASE, "boundary"), Set.of("association", "include", "extend", "generalization")),
+        CLASS_DIAGRAM("class", "Logical", Set.of(CLASS, INTERFACE), Set.of("association", "generalization", "aggregation", "composition", "dependency", "realization")),
+        COMPONENT_DIAGRAM("component", "Component", Set.of(COMPONENT, INTERFACE, "port"), Set.of("dependency", "realization")),
         SEQUENCE_DIAGRAM("sequence", "Sequence", Set.of("lifeline", ACTOR), Set.of("message", "asyncMessage", "reply")),
-        ACTIVITY_DIAGRAM("activity", "Activity", Set.of("action", "initial", "final", "decision", "merge", "fork", "join", "partition"),
-                Set.of("controlFlow")),
+        ACTIVITY_DIAGRAM("activity", "Activity", Set.of("action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object"),
+                Set.of("controlFlow", "objectFlow")),
         STATE_DIAGRAM("state-machine", "Statechart", Set.of("state", "initial", "final"), Set.of("transition")),
         DEPLOYMENT_DIAGRAM("deployment", "Deployment", Set.of("node", "device", "executionEnvironment", "artifact"),
                 Set.of("deploy", "communicationPath"));
@@ -53,7 +58,7 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
         }
 
         boolean supportsLayout() {
-            return this == USE_CASE_DIAGRAM || this == CLASS_DIAGRAM || this == COMPONENT_DIAGRAM;
+            return true;
         }
     }
 
@@ -64,6 +69,7 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
                          List<Element> elements, List<Relationship> relationships) {}
 
     Object canonical() {
+        if (shared != null) return shared;
         if (PROJECT.equals(kind)) return this;
         Diagram only = diagrams.get(0);
         return new SingleDiagram(irVersion, kind, model, only.packageName(), only.diagram(),

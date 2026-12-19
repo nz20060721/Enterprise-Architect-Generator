@@ -21,13 +21,15 @@ Use matching template storage. SQLite accepts a blank `.qea` or `.qeax` template
 
 SQLite 支持空白 `.qea`、`.qeax` 模板和两种输出扩展名。Jet 使用空白 Jet 4.0 `.eap`、`.eapx` 模板，输出 `.eap`。命令按输出扩展名选择后端，若使用 `--format`，两者必须一致。
 
-Use `generate MODEL --template BASE --output NEW --layout-from PREVIOUS` to reuse saved node positions and sizes for matching use case, class, and component diagrams. Close the previous project after saving it in EA. The option reads that file and writes a new project using the blank template. Inspect the `layout` object from `capabilities --json` to discover the supported kinds. [Layout rules](model-format.md#diagram-layout)
+Use `generate MODEL --template BASE --output NEW --layout-from PREVIOUS` to reuse saved node positions and sizes for matching diagrams of all seven kinds. Close the previous project after saving it in EA. The option reads that file and writes a new project using the blank template. Inspect the `layout` object from `capabilities --json` to discover the supported kinds. [Layout rules](model-format.md#diagram-layout)
 
-用 `generate MODEL --template BASE --output NEW --layout-from PREVIOUS` 沿用旧工程中匹配的用例图、类图和组件图节点位置和尺寸。先在 EA 中保存并关闭旧工程，命令会读取该文件，再用空白模板生成新工程。通过 `capabilities --json` 的 `layout` 字段可以查询支持的图类型。
+用 `generate MODEL --template BASE --output NEW --layout-from PREVIOUS` 沿用旧工程中匹配的七类图的节点位置和尺寸。先在 EA 中保存并关闭旧工程，命令会读取该文件，再用空白模板生成新工程。通过 `capabilities --json` 的 `layout` 字段可以查询支持的图类型。
 
 A blank template has empty element, diagram and relationship tables. SQLite accepts zero model packages or one root package. Jet requires one root package. / 空白模板的元素、图和关系表应为空。SQLite 允许没有模型包或只有一个根包，Jet 要求有一个根包。
 
 ## Input shapes / 输入结构
+
+IR v2 introduces a global graph and diagram occurrences. See [Model Intelligence](model-intelligence.md) for the new input shape, validation rules and migration. Use `query PROJECT --json` to retrieve the graph and revision and `check PROJECT --json` to validate the supported graph and report layout quality. / IR v2 提供全局模型和图元引用，详情见[智能模型](model-intelligence.md)。使用 `query` 读取共享模型及修订，使用 `check` 检查模型与布局。
 
 A single diagram has `irVersion: 1` and one of the supported [diagram kinds](model-format.md). Supply `model`, `packageName`, `diagram`, `elements`, and `relationships`. For a multi-diagram project, use `kind: "project"`, `model`, and a `diagrams` array. Each entry has its own `kind`, `packageName`, `diagram`, `elements`, and `relationships`. Equal package names group diagrams under one package. Diagram names must be unique within a package. Element IDs and relationship endpoints are local to each diagram.
 
@@ -86,6 +88,8 @@ Omitting `--template` in `java -jar target/ea-generator.jar generate examples/us
 
 `inspect` 只读返回数据库格式、六张核心表的行数和 `diagrams` 清单，包含图 ID、包 ID、图名与 EA 类型。比如类图的 EA 类型是 `Logical`，缺失的核心表以 `null` 表示。EA 桌面客户端能否打开和编辑工程，需要用目标版本实际验证。
 
+The `modelSummary` object reports unique placed elements and how many appear in multiple diagrams, where the placement columns are available. The `capabilities` format entries include operation-specific client evidence. / `modelSummary` 增加独立图元和跨图共享图元计数（对应列可读时），`capabilities` 按操作给出客户端证据。
+
 ## Reverse reading and diff
 
 ```sh
@@ -98,6 +102,10 @@ java -jar target/ea-generator.jar diff snapshot.json project.qea --json
 `diff` accepts EA projects, export snapshots, and IR JSON. Raw comparisons use EA GUIDs where available and compare all exported tables, including geometry. IR comparisons group by package and diagram name, match element IDs, and retain sequence message order. They compare UML content and skip authoring layout hints. A difference appears as `equal: false` inside a successful response. Read [the model format](model-format.md) for projection and identity rules.
 
 ## Transactional update
+
+For v0.6.0 structural editing, use `export PROJECT --ir-v2` or `query`, edit the desired full model, and run `diff PROJECT desired.json --json`. The generated version-2 patch works with the same update and rollback commands below. Deletion requires explicit consent. [Structural editing and limitations](model-intelligence.md#incremental-workflow--增量编辑)
+
+v0.6.0 结构编辑使用 IR v2 导出、修改完整目标模型并使用 diff 生成版本 2 补丁，沿用下方 update 和 rollback 命令。删除需要显式许可。
 
 Use `update` on a local QEA/QEAX project. It applies a patch for an element’s name or notes, or a diagram’s name. Export the project for `result.revision`, target GUIDs, and existing values. When only supported element fields differ, `diff PROJECT desired.json --json` generates an applicable `result.patch`. Pass the whole diff response as the patch file. Otherwise, write a patch explicitly:
 
@@ -124,7 +132,7 @@ java -jar target/ea-generator.jar rollback project.qea receipt.json --backup bef
 
 Save each receipt. The backup path must be new. The revision and expected old values govern both preview and apply. Applying takes a SQLite write transaction, checks the exact resulting rows, runs `quick_check`, and saves a consistent pre-write backup before committing. Unknown rows and fields remain in the project. Rollback applies the inverse edits under the same checks and refuses a stale receipt. Concurrent commits after an export require a fresh export. Close the client before editing to avoid losing any unsaved client changes.
 
-QEA/QEAX 增量更新接受元素名、元素备注和图名补丁。预览仅读取工程。应用前核对项目修订和字段旧值，在事务中写入，并先保存完整备份。撤销使用应用时生成的回执，修订不符时会拒绝执行。Jet 增量写入、删除、重连和改图布局超出当前更新范围。
+旧版字段补丁接受元素名、元素备注和图名。预览仅读取工程。应用前核对项目修订和字段旧值，在事务中写入，并先保存完整备份。撤销使用应用时生成的回执，修订不符时会拒绝执行。Jet 增量写入仍未支持。
 
 ## XMI and MCP
 

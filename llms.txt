@@ -2,9 +2,9 @@
 
 > Generate and inspect native Enterprise Architect projects from JSON and work with them through a Java 17 CLI or MCP.
 
-Seven UML diagram kinds share IR v1. Use a compatible blank template for generation. Discover capabilities via `capabilities --json` and run `mvn clean verify` to build and test.
+v0.6.0 introduces IR v2 shared elements, package hierarchies and guarded structural changes on QEA/QEAX. IR v1 and legacy use-case JSON remain supported. Discover capabilities via `capabilities --json` and use a compatible blank template for generation.
 
-Use case, class, and component nodes accept optional `layout` properties. Specify `x` and `y` together to pin a node. Set `width` and `height` independently. Pass `generate --layout-from PREVIOUS` to carry saved rectangles into a new project.
+All seven diagram kinds accept optional `layout` properties. Specify `x` and `y` together to pin a node. Set `width` and `height` independently. Pass `generate --layout-from PREVIOUS` to carry saved rectangles into a new project. Use `query PROJECT --json` and `check PROJECT --json` to read the supported graph and layout indicators.
 
 ## Documentation
 
@@ -13,6 +13,7 @@ Use case, class, and component nodes accept optional `layout` properties. Specif
 - [Agent CLI and transactional update](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/agent-cli.md)
 - [MCP configuration](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/mcp.md)
 - [IR v1, snapshots and XMI](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/model-format.md)
+- [IR v2 and structural edits](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/model-intelligence.md)
 - [Compatibility and internals](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/docs/technical.md)
 
 ## Examples

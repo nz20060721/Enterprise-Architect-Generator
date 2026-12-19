@@ -27,10 +27,10 @@ final class CliTest {
     void capabilitiesAdvertiseCommandsAndSchema() throws IOException {
         Reply reply = call("--json", "capabilities");
         JsonNode result = reply.ok();
-        assertEquals("0.5.0", result.path("version").asText());
-        assertEquals(1, result.path("irVersion").asInt());
+        assertEquals("0.6.0", result.path("version").asText());
+        assertEquals(2, result.path("irVersion").asInt());
         assertEquals("capabilities --schema", result.path("schemaCommand").asText());
-        assertEquals(11, result.path("commands").size());
+        assertEquals(13, result.path("commands").size());
         assertEquals(3, result.path("formats").size());
         assertTrue(result.at("/formats/0/clientVerified").booleanValue());
         assertEquals("12.0.1209", result.at("/formats/0/verifiedClientVersions/0").asText());
@@ -41,10 +41,10 @@ final class CliTest {
         assertEquals(5, result.path("exitCodes").path("OUTPUT_EXISTS").asInt());
         JsonNode schema = call("capabilities", "--schema", "--json").ok().path("schema");
         assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText());
-        assertEquals(3, schema.path("oneOf").size());
+        assertEquals(4, schema.path("oneOf").size());
         assertEquals("component", result.at("/diagramKinds/2").asText());
         assertTrue(result.path("multiDiagram").booleanValue());
-        assertEquals(3, result.at("/layout/diagramKinds").size());
+        assertEquals(7, result.at("/layout/diagramKinds").size());
         assertEquals("--layout-from", result.at("/layout/previousProjectOption").asText());
         assertTrue(schema.at("/$defs/componentElement").isObject());
         assertTrue(schema.at("/$defs/layout/dependentRequired/x").isArray());
@@ -110,7 +110,7 @@ final class CliTest {
     @ParameterizedTest
     @CsvSource(value = {
             "\"to\": \"borrow\"|\"to\": \"missing\"|INVALID_MODEL|/relationships/0/to",
-            "\"irVersion\": 1|\"irVersion\": 2|UNSUPPORTED_IR_VERSION|/irVersion",
+            "\"irVersion\": 1|\"irVersion\": 3|UNSUPPORTED_IR_VERSION|/irVersion",
             "\"id\": \"borrow\"|\"id\": \"reader\"|INVALID_MODEL|/elements/1/id",
             "\"kind\": \"actor\"|\"kind\": \"useCase\"|INVALID_MODEL|/elements",
             "\"name\": \"读者\"|\"name\": 42|INVALID_MODEL|/elements/0/name",

@@ -1,0 +1,42 @@
+{
+  "irVersion": 2,
+  "kind": "project",
+  "projectId": "nested-behavior",
+  "model": "Nested runtime",
+  "packages": [{"id": "runtime", "name": "Runtime"}],
+  "elements": [
+    {"id": "device", "packageId": "runtime", "kind": "device", "name": "Server"},
+    {"id": "environment", "packageId": "runtime", "kind": "executionEnvironment", "name": "JVM", "parent": "device"},
+    {"id": "artifact", "packageId": "runtime", "kind": "artifact", "name": "library.jar", "parent": "environment"},
+    {"id": "running", "packageId": "runtime", "kind": "state", "name": "Running"},
+    {"id": "idle", "packageId": "runtime", "kind": "state", "name": "Idle", "parent": "running"},
+    {"id": "busy", "packageId": "runtime", "kind": "state", "name": "Busy", "parent": "running"},
+    {"id": "scan", "packageId": "runtime", "kind": "action", "name": "Scan"},
+    {"id": "record", "packageId": "runtime", "kind": "object", "name": "Record"},
+    {"id": "boundary", "packageId": "runtime", "kind": "boundary", "name": "Library"},
+    {"id": "case", "packageId": "runtime", "kind": "useCase", "name": "Borrow", "parent": "boundary"},
+    {"id": "actor", "packageId": "runtime", "kind": "actor", "name": "Reader"},
+    {"id": "member-actor", "packageId": "runtime", "kind": "actor", "name": "Member"},
+    {"id": "component", "packageId": "runtime", "kind": "component", "name": "Library service"},
+    {"id": "port", "packageId": "runtime", "kind": "port", "name": "API", "parent": "component"}
+  ],
+  "relationships": [
+    {"id": "deployed", "type": "deploy", "from": "artifact", "to": "environment"},
+    {"id": "start-work", "type": "transition", "from": "idle", "to": "busy", "event": "request"},
+    {"id": "output", "type": "objectFlow", "from": "scan", "to": "record"},
+    {"id": "association", "type": "association", "from": "actor", "to": "case"},
+    {"id": "actor-generalization", "type": "generalization", "from": "member-actor", "to": "actor"}
+  ],
+  "diagrams": [
+    {"id": "deployment", "packageId": "runtime", "kind": "deployment", "name": "Deployment",
+      "placements": [{"element": "device"}, {"element": "environment"}, {"element": "artifact"}], "relationships": ["deployed"]},
+    {"id": "state", "packageId": "runtime", "kind": "state-machine", "name": "Lifecycle",
+      "placements": [{"element": "running"}, {"element": "idle"}, {"element": "busy"}], "relationships": ["start-work"]},
+    {"id": "activity", "packageId": "runtime", "kind": "activity", "name": "Object flow",
+      "placements": [{"element": "scan"}, {"element": "record"}], "relationships": ["output"]},
+    {"id": "use-case", "packageId": "runtime", "kind": "use-case", "name": "System boundary",
+      "placements": [{"element": "actor"}, {"element": "member-actor"}, {"element": "boundary"}, {"element": "case"}], "relationships": ["association", "actor-generalization"]},
+    {"id": "component-view", "packageId": "runtime", "kind": "component", "name": "Service port",
+      "placements": [{"element": "component"}, {"element": "port"}], "relationships": []}
+  ]
+}

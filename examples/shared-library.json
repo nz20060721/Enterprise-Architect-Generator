@@ -1,0 +1,35 @@
+{
+  "irVersion": 2,
+  "kind": "project",
+  "projectId": "shared-library",
+  "model": "图书馆模型 · Library",
+  "packages": [
+    {"id": "domain", "name": "Domain"},
+    {"id": "service", "name": "Service", "parent": "domain"}
+  ],
+  "elements": [
+    {"id": "book", "kind": "class", "packageId": "domain", "name": "图书 Book",
+      "attributes": [{"id": "isbn", "name": "isbn", "type": "String"}],
+      "operations": [{"id": "borrow", "name": "borrow", "type": "boolean",
+        "parameters": [{"id": "reader-param", "name": "readerId", "type": "String"}]}]},
+    {"id": "copy", "kind": "class", "packageId": "domain", "name": "馆藏副本 Copy"},
+    {"id": "catalog", "kind": "interface", "packageId": "service", "name": "Catalog"},
+    {"id": "library", "kind": "class", "packageId": "service", "name": "Library", "isAbstract": true}
+  ],
+  "relationships": [
+    {"id": "copies", "type": "composition", "from": "copy", "to": "book"},
+    {"id": "catalog-implementation", "type": "realization", "from": "library", "to": "catalog"}
+  ],
+  "diagrams": [
+    {"id": "domain-view", "kind": "class", "packageId": "domain", "name": "Domain model",
+      "placements": [
+        {"element": "book", "layout": {"x": 60, "y": 70, "width": 250, "height": 150}},
+        {"element": "copy"}
+      ], "relationships": ["copies"]},
+    {"id": "service-view", "kind": "class", "packageId": "service", "name": "服务模型",
+      "placements": [
+        {"element": "book", "layout": {"x": 420, "y": 80, "width": 280, "height": 180}},
+        {"element": "catalog"}, {"element": "library"}
+      ], "relationships": ["catalog-implementation"]}
+  ]
+}

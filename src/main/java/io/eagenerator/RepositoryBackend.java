@@ -57,7 +57,7 @@ interface RepositoryBackend {
     record DiagramSummary(long id, long packageId, String name, String eaType) {}
 
     record Inspection(String storageFormat, int tableCount, Map<String, Long> tables,
-                      List<DiagramSummary> diagrams) {}
+                      List<DiagramSummary> diagrams, Map<String, Long> modelSummary) {}
 
     Inspection inspect(Path file) throws IOException;
 

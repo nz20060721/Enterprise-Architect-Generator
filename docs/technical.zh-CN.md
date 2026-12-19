@@ -2,6 +2,10 @@
 
 [项目首页](../README.zh-CN.md) · [English](technical.md)
 
+## v0.6.0 智能模型
+
+IR v2 每个定义对应一个原生图元，支持嵌套包及独立图元引用。结构增量编辑使用与生成相同的映射，并在 SQLite 写事务内比较完整快照。详见[架构、迁移与限制](model-intelligence.md)和[真实客户端验证](ea060-compatibility.md)。
+
 ## EA 17 客户端实测
 
 Enterprise Architect 17.2.0.1721（64 位，Build 1721）分别打开了独立生成的本地 QEA 和 QEAX 工程。两种格式均通过七图激活、中文示例编辑和重开检查。SQLite 事务功能的自动化覆盖见下文。[测试细节、限制与截图](ea17-compatibility.md)

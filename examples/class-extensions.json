@@ -1,0 +1,30 @@
+{
+  "irVersion": 2,
+  "kind": "project",
+  "projectId": "class-extensions",
+  "model": "Library classification",
+  "packages": [{"id": "domain", "name": "Domain"}],
+  "elements": [
+    {"id": "publication", "packageId": "domain", "kind": "class", "name": "Publication", "isAbstract": true},
+    {"id": "book", "packageId": "domain", "kind": "class", "name": "Book"},
+    {"id": "collection", "packageId": "domain", "kind": "class", "name": "Collection"},
+    {"id": "copy", "packageId": "domain", "kind": "class", "name": "Copy"},
+    {"id": "catalog", "packageId": "domain", "kind": "interface", "name": "Catalog"},
+    {"id": "service", "packageId": "domain", "kind": "class", "name": "LibraryService"}
+  ],
+  "relationships": [
+    {"id": "inherits", "type": "generalization", "from": "book", "to": "publication"},
+    {"id": "aggregates", "type": "aggregation", "from": "book", "to": "collection"},
+    {"id": "composes", "type": "composition", "from": "copy", "to": "book"},
+    {"id": "requires", "type": "dependency", "from": "service", "to": "collection"},
+    {"id": "implements", "type": "realization", "from": "service", "to": "catalog"}
+  ],
+  "diagrams": [
+    {"id": "class-view", "packageId": "domain", "kind": "class", "name": "Classification",
+      "placements": [{"element": "publication"}, {"element": "book"}, {"element": "collection"}, {"element": "copy"}, {"element": "catalog"}, {"element": "service"}],
+      "relationships": ["inherits", "aggregates", "composes", "requires", "implements"]},
+    {"id": "inventory-view", "packageId": "domain", "kind": "class", "name": "Inventory",
+      "placements": [{"element": "book"}, {"element": "collection"}, {"element": "copy"}],
+      "relationships": ["aggregates"]}
+  ]
+}

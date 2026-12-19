@@ -38,8 +38,24 @@ final class EapGenerator implements RepositoryBackend {
                 counts.put(name, table == null ? null : (long) table.getRowCount());
             }
             return new Inspection(db.getFileFormat().name(), db.getTableNames().size(), counts,
-                    inspectDiagrams(db.getTable("t_diagram")));
+                    inspectDiagrams(db.getTable("t_diagram")), sharedCounts(db.getTable("t_diagramobjects")));
         }
+    }
+
+    private static Map<String, Long> sharedCounts(Table table) {
+        if (table == null) return Map.of();
+        var columns = table.getColumns().stream().collect(Collectors.toMap(
+                column -> column.getName().toLowerCase(Locale.ROOT), Column::getName));
+        if (!columns.keySet().containsAll(List.of("object_id", "diagram_id"))) return Map.of();
+        var appearances = new java.util.HashMap<Long, Set<Long>>();
+        for (Row row : table) {
+            if (row.get(columns.get("object_id")) instanceof Number object
+                    && row.get(columns.get("diagram_id")) instanceof Number diagram) {
+                appearances.computeIfAbsent(object.longValue(), k -> new java.util.HashSet<>()).add(diagram.longValue());
+            }
+        }
+        return Map.of("uniquePlacedElements", (long) appearances.size(),
+                "sharedPlacedElements", appearances.values().stream().filter(views -> views.size() > 1).count());
     }
 
     @Override

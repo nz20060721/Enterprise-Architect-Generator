@@ -24,6 +24,9 @@ final class ModelDiff {
         Input left = open(before);
         Input right = open(after);
         if (left.snapshot != null && right.snapshot != null) return ProjectSnapshot.diff(left.snapshot, right.snapshot);
+        if (left.model != null && left.model.shared() != null || right.model != null && right.model.shared() != null) {
+            return shared(left, right);
+        }
         UmlModel old = left.model != null ? left.model : RepositoryModel.project(left.snapshot);
         UmlModel next = right.model != null ? right.model : RepositoryModel.project(right.snapshot);
         Map<List<String>, String> leftGuids = left.snapshot == null && right.snapshot != null
@@ -50,6 +53,42 @@ final class ModelDiff {
             if (patch != null) result.set("patch", JSON.valueToTree(patch));
         }
         return result.put("equal", changes.isEmpty());
+    }
+
+    private static ObjectNode shared(Input left, Input right) throws IOException {
+        SharedModel old = left.snapshot != null ? SharedRepository.read(left.snapshot) : left.model.shared();
+        SharedModel next = right.snapshot != null ? SharedRepository.read(right.snapshot) : right.model.shared();
+        if (old == null || next == null) throw new CliFailure(CliFailure.Code.UNSUPPORTED_FEATURE, "Compare two IR v2 models or an IR v2 model and project.");
+        old = old.stable();
+        next = next.stable();
+        if (left.snapshot != null) next = next.inheritPlacements(old);
+        var previous = sharedFacts(old);
+        var desired = sharedFacts(next);
+        var result = JSON.createObjectNode().put("comparison", "ir-v2");
+        var changes = result.putArray("changes");
+        var keys = new TreeSet<>(previous.keySet());
+        keys.addAll(desired.keySet());
+        for (String key : keys) {
+            JsonNode a = previous.getOrDefault(key, JSON.nullNode()), b = desired.getOrDefault(key, JSON.nullNode());
+            if (a.equals(b)) continue;
+            var change = changes.addObject().put("key", key).put("kind", a.isNull() ? "add" : b.isNull() ? "remove" : "modify");
+            change.set("before", a);
+            change.set("after", b);
+        }
+        if (left.snapshot != null && "sqlite".equals(left.snapshot.format()) && !changes.isEmpty()) {
+            result.set("patch", JSON.valueToTree(new StructuralUpdate.Patch(2, left.snapshot.revision(), next, false)));
+        }
+        return result.put("equal", changes.isEmpty());
+    }
+
+    private static Map<String, JsonNode> sharedFacts(SharedModel model) {
+        var facts = new TreeMap<String, JsonNode>();
+        facts.put("/model", JSON.valueToTree(model.model()));
+        for (var p : model.packages()) facts.put("/packages/" + escape(p.id()), JSON.valueToTree(p));
+        for (var p : model.elements()) facts.put("/elements/" + escape(p.id()), JSON.valueToTree(p));
+        for (var p : model.relationships()) facts.put("/relationships/" + escape(p.id()), JSON.valueToTree(p));
+        for (var p : model.diagrams()) facts.put("/diagrams/" + escape(p.id()), JSON.valueToTree(p));
+        return facts;
     }
 
     private static ProjectUpdate.Patch patch(ProjectSnapshot snapshot, ArrayNode changes) {
@@ -82,6 +121,7 @@ final class ModelDiff {
             JsonNode value = JSON.readTree(stream);
             if (value != null && value.has("result")) value = value.get("result");
             if (value != null && value.has("snapshot")) value = value.get("snapshot");
+            if (value != null && value.path("model").isObject()) value = value.get("model");
             if (value != null && value.has("snapshotVersion")) {
                 if (value.path("snapshotVersion").asInt() != 1 || !value.path("tables").isObject()) {
                     throw new CliFailure(CliFailure.Code.INVALID_MODEL, "Unsupported snapshot JSON.");

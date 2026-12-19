@@ -15,6 +15,9 @@ final class NativeUml {
             case CLASS -> type("Class");
             case COMPONENT -> type("Component");
             case INTERFACE -> type("Interface");
+            case "boundary" -> type("Boundary");
+            case "port" -> type("Port");
+            case "object" -> type("Object");
             case "lifeline" -> type("Sequence");
             case "action" -> type("Action");
             case "initial" -> new NodeType("StateNode", diagram == DiagramKind.ACTIVITY_DIAGRAM ? 100 : 3);
@@ -39,11 +42,14 @@ final class NativeUml {
     static String connector(String type) {
         return switch (type) {
             case "association" -> "Association";
+            case "generalization" -> "Generalization";
+            case "aggregation", "composition" -> "Aggregation";
             case "include", "extend" -> "UseCase";
             case "dependency" -> "Dependency";
             case "realization" -> "Realisation";
             case "message", "asyncMessage", "reply" -> "Sequence";
             case "controlFlow" -> "ControlFlow";
+            case "objectFlow" -> "ObjectFlow";
             case "transition" -> "StateFlow";
             case "deploy" -> "Deployment";
             case "communicationPath" -> "CommunicationPath";
@@ -71,5 +77,9 @@ final class NativeUml {
         if (link.event() != null) row.put("PDATA1", link.event());
         if (link.guard() != null) row.put("PDATA2", link.guard());
         if (link.effect() != null) row.put("PDATA3", link.effect());
+        if ("aggregation".equals(link.type()) || "composition".equals(link.type())) {
+            // EA stores the diamond at the destination. 1 is shared, 2 is composite.
+            row.put("DestIsAggregate", "composition".equals(link.type()) ? 2 : 1);
+        }
     }
 }

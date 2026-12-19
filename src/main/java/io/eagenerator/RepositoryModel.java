@@ -25,7 +25,7 @@ final class RepositoryModel {
     private final Map<Long, List<JsonNode>> operations;
     private final Map<Long, List<JsonNode>> parameters;
 
-    private RepositoryModel(ProjectSnapshot snapshot) {
+    RepositoryModel(ProjectSnapshot snapshot) {
         this.snapshot = snapshot;
         packages = index("t_package", "package_id");
         objects = index("t_object", "object_id");
@@ -110,7 +110,7 @@ final class RepositoryModel {
         return new Diagram(kind.id, text(pkg, "name"), diagramName, elements, relationships);
     }
 
-    private Element readElement(long id, DiagramKind diagram, Iterable<JsonNode> edges, java.util.Set<Long> shown) {
+    Element readElement(long id, DiagramKind diagram, Iterable<JsonNode> edges, java.util.Set<Long> shown) {
         JsonNode object = objects.get(id);
         if (object == null) throw unsupported("Missing placed element " + id);
         String type = text(object, "object_type");
@@ -149,7 +149,7 @@ final class RepositoryModel {
                 nullIfEmpty(fields), nullIfEmpty(methods), lane, null);
     }
 
-    private Relationship readEdge(JsonNode edge, java.util.Set<Long> shown, DiagramKind diagram) {
+    Relationship readEdge(JsonNode edge, java.util.Set<Long> shown, DiagramKind diagram) {
         long source = number(edge, "start_object_id");
         long target = number(edge, "end_object_id");
         if (!shown.contains(source) || !shown.contains(target) || !objects.containsKey(source) || !objects.containsKey(target)) {
@@ -164,11 +164,12 @@ final class RepositoryModel {
             };
             case "Sequence" -> truth(edge.path("pdata4")) ? "reply"
                     : "Asynchronous".equalsIgnoreCase(text(edge, "pdata1")) ? "asyncMessage" : "message";
+            case "Aggregation" -> edge.path("destisaggregate").asInt() == 2 ? "composition" : "aggregation";
             default -> diagram.relationshipTypes.stream().filter(kind -> NativeUml.connector(kind).equals(type)).findFirst()
                     .orElseThrow(() -> unsupported("Unsupported EA connector: " + type));
         };
         boolean transition = "transition".equals(relationship);
-        boolean flow = "controlFlow".equals(relationship);
+        boolean flow = "controlFlow".equals(relationship) || "objectFlow".equals(relationship);
         boolean named = diagram == DiagramKind.CLASS_DIAGRAM || diagram == DiagramKind.DEPLOYMENT_DIAGRAM
                 || diagram == DiagramKind.SEQUENCE_DIAGRAM;
         return new Relationship(relationship, guid(objects.get(source)), guid(objects.get(target)),
@@ -185,7 +186,7 @@ final class RepositoryModel {
         return guid;
     }
 
-    private static boolean truth(JsonNode value) {
+    static boolean truth(JsonNode value) {
         return value.asBoolean(false) || "1".equals(value.asText()) || "TRUE".equalsIgnoreCase(value.asText());
     }
 
