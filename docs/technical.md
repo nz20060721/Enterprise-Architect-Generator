@@ -2,6 +2,10 @@
 
 [Project home](../README.md) · [简体中文](technical.zh-CN.md)
 
+## v0.6.0 model intelligence
+
+IR v2 introduces one native object per definition, nested packages, and independent diagram occurrences. Shared structural edits derive native row changes from the same writer used for generation and compare complete snapshots inside a SQLite write transaction. Read [architecture, migration and limits](model-intelligence.md), and [client verification](ea060-compatibility.md).
+
 ## EA 17 client verification
 
 Enterprise Architect 17.2.0.1721 (64-bit, Build 1721) opened separately generated local QEA and QEAX projects. Each extension passed the seven-diagram activation check and the Chinese example edit and reopen check. SQLite transaction tests and the client verification cover different workflows. [Test report, limitations, and screenshots](ea17-compatibility.md)

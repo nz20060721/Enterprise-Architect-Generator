@@ -40,10 +40,27 @@ final class SqliteRepository implements RepositoryBackend {
                 counts.put(table, tables.contains(table) ? count(connection, table) : null);
             }
             var diagrams = tables.contains("t_diagram") ? inspectDiagrams(connection) : List.<DiagramSummary>of();
+            var summary = tables.contains("t_diagramobjects") ? sharedCounts(connection) : Map.<String, Long>of();
             connection.commit();
-            return new Inspection("SQLite", tables.size(), counts, diagrams);
+            return new Inspection("SQLite", tables.size(), counts, diagrams, summary);
         } catch (SQLException e) {
             throw new CliFailure(INVALID_PROJECT, "Unable to read SQLite project: " + e.getMessage());
+        }
+    }
+
+    private static Map<String, Long> sharedCounts(Connection connection) throws SQLException {
+        var columns = new HashSet<String>();
+        try (var statement = connection.createStatement(); var rows = statement.executeQuery("PRAGMA table_info(t_diagramobjects)")) {
+            while (rows.next()) columns.add(ProjectSnapshot.lower(rows.getString("name")));
+        }
+        if (!columns.containsAll(List.of("object_id", "diagram_id"))) return Map.of();
+        try (var statement = connection.createStatement(); var rows = statement.executeQuery("""
+                SELECT COUNT(*), COALESCE(SUM(CASE WHEN appearances > 1 THEN 1 ELSE 0 END), 0)
+                FROM (SELECT object_id, COUNT(DISTINCT diagram_id) AS appearances
+                      FROM t_diagramobjects WHERE object_id IS NOT NULL AND diagram_id IS NOT NULL GROUP BY object_id)
+                """)) {
+            rows.next();
+            return Map.of("uniquePlacedElements", rows.getLong(1), "sharedPlacedElements", rows.getLong(2));
         }
     }
 

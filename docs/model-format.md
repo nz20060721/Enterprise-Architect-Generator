@@ -1,16 +1,18 @@
-# Project IR v1
+# Project IR
 
 [JSON Schema](../src/main/resources/schema/ea-generator.schema.json) · [CLI](agent-cli.md) · [Compatibility](technical.md)
+
+For the v0.6.0 shared graph and structural editing format, see [IR v2](model-intelligence.md). The following describes IR v1 and legacy input.
 
 The loader accepts legacy use-case JSON, single-diagram IR, and project IR. A project has `irVersion: 1`, `kind: "project"`, a `model` name, and one or more `diagrams`. Each diagram has a `kind`, `packageName`, `diagram` name, `elements`, and `relationships`. Elements have `id`, `kind`, and `name`; `notes` are optional. Relationship endpoints refer to IDs local to that diagram. Package and diagram names together identify a diagram within input JSON.
 
 | Kind | Elements | Relationships and fields |
 | --- | --- | --- |
-| `use-case` | `actor`, `useCase` | `association`, `include`, `extend` |
-| `class` | `class`, with optional attributes and operations | `association`, optional `name`, `sourceMultiplicity`, `targetMultiplicity` |
-| `component` | `component`, `interface` | `dependency`, `realization` |
+| `use-case` | `actor`, `useCase`, `boundary` | `association`, `include`, `extend`, `generalization` |
+| `class` | `class`, `interface`, optional members | `association`, `generalization`, `aggregation`, `composition`, `dependency`, `realization` |
+| `component` | `component`, `interface`, `port` | `dependency`, `realization` |
 | `sequence` | `lifeline`, `actor` | `message`, `asyncMessage`, `reply`; array order defines message order |
-| `activity` | `action`, `initial`, `final`, `decision`, `merge`, `fork`, `join`, `partition` | `controlFlow` with optional `guard`; a node’s optional `lane` refers to a local partition |
+| `activity` | `action`, `initial`, `final`, `decision`, `merge`, `fork`, `join`, `partition`, `object` | `controlFlow`, `objectFlow` with optional `guard`; a node’s optional `lane` refers to a local partition |
 | `state-machine` | `state`, `initial`, `final` | `transition` with optional `event`, `guard`, `effect` |
 | `deployment` | `node`, `device`, `executionEnvironment`, `artifact` | `deploy` from an artifact to a target; `communicationPath` between targets |
 
@@ -20,7 +22,7 @@ Activity forks require one input and at least two outputs. Joins require at leas
 
 ## Diagram layout
 
-The optional element property `"layout": {"x": 68, "y": 70, "width": 250, "height": 100}` is available on use case, class, and component diagrams, including the `actors` and `useCases` arrays in legacy JSON. Coordinates use EA diagram units and refer to the rectangle's top left, with positive `y` downward. Use signed integers for coordinates and positive integers for sizes. Supply `x` and `y` together. You can supply only `width`, only `height`, or both. The right and bottom edges must fit the EA coordinate range.
+The optional `"layout": {"x": 68, "y": 70, "width": 250, "height": 100}` is available on all seven diagram kinds, including legacy use-case JSON and IR v2 placements. Coordinates use EA diagram units and refer to the rectangle's top left, with positive `y` downward. Use signed integers for coordinates and positive integers for sizes. Supply `x` and `y` together. Width and height may be specified independently. The right and bottom edges must fit the EA coordinate range.
 
 | Input | Placement |
 | --- | --- |
@@ -38,7 +40,7 @@ With `generate --layout-from PREVIOUS`, the generator reads the saved rectangles
 
 `export PROJECT --json` returns a versioned snapshot of accessible repository tables, preserving column definitions, values, EA GUIDs, geometry, classes, members, and unrecognized model records. Column and table names use lowercase. Rows are canonicalized for comparison. Tagged JSON values represent binary and temporal values. The SHA-256 `revision` covers the exported representation. The EA file remains the source for DB indexes, system data, and file recovery.
 
-`export PROJECT --ir` projects supported diagrams and relationships into authoring JSON. Element IDs use their EA GUIDs. Diagram layout, EA extensions, package nesting, visibility, and unplaced content are outside portable IR. Use the table snapshot when that information matters. Unsupported diagram features that cannot be represented by the projection return an error with the reason.
+`export PROJECT --ir` projects supported diagrams and relationships into authoring JSON, selecting IR v2 when shared or nested model structure requires it. Use `--ir-v2` explicitly for global GUIDs, occurrences, geometry and nested packages. EA extensions and unsupported features may require the full raw snapshot. Unsupported features return an explicit error.
 
 Within a generated diagram, a local input element ID maps to a reproducible EA GUID under that diagram’s GUID. A generated project keeps its own GUID namespace. Updates use existing EA GUIDs and preserve local row IDs and GUIDs.
 

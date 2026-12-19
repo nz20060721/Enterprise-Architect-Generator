@@ -188,7 +188,7 @@ final class ProjectUpdate {
         }
     }
 
-    private static void saveBackup(Path project, Path backup, ProjectSnapshot before) throws IOException, SQLException {
+    static void saveBackup(Path project, Path backup, ProjectSnapshot before) throws IOException, SQLException {
         Path temporary = Files.createTempFile(backup.getParent(), ".ea-generator-backup-", ".tmp");
         try {
             try (Connection source = SqliteRepository.connect(project, "ro")) {

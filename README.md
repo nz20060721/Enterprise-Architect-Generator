@@ -4,9 +4,9 @@
 
 **Turn JSON into UML diagrams you can open and edit in Enterprise Architect.**
 
-Create a project with several diagrams, export an existing model, compare revisions, or let an Agent run the same workflow through MCP.
+Build a shared UML model, present it in several diagrams, edit it incrementally, or let an Agent run the same workflow through MCP.
 
-[Download v0.5.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Layout Intelligence](#layout-intelligence-in-v050) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
+[Latest release v0.5.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Model Intelligence v0.6.0](#model-intelligence-in-v060) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -44,13 +44,13 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 | I want to… | EA Generator gives me… |
 | --- | --- |
-| Turn a specification into diagrams | A native `.eap`, `.qea`, or `.qeax` project with support for seven UML diagram types. Diagrams can share a package in one project. |
-| Control how a diagram is laid out | Automatic arrangement, pinned positions, custom sizes, and reuse of previously saved node rectangles for use case, class, and component diagrams. |
+| Turn a specification into a model | A native `.eap`, `.qea`, or `.qeax` project with seven UML diagram types, shared elements and nested packages in IR v2. |
+| Control how a diagram is laid out | Automatic arrangement, pinned positions, custom sizes, and reuse of saved node rectangles for all seven diagram kinds. |
 | Read an existing EA project | A read-only inventory with `inspect`, a raw snapshot of readable project tables with `export`, or portable model JSON with `export --ir`. |
 | Review a model change | A JSON diff between projects, snapshots, or model files. Keep the input JSON in Git to review model changes as text. |
-| Apply a small edit safely | A preview and transactional update for diagram names, element names, and element notes in QEA/QEAX. Apply with a backup and use the receipt to roll back. |
+| Apply a model edit safely | Preview QEA/QEAX structural changes and apply with a backup, revision check, transaction and rollback receipt. |
 | Move structural UML between tools | XMI 2.5.1 import and export for the supported use case, class, component, and deployment subset. |
-| Give an Agent an EA workflow | A CLI with machine-readable results and errors, plus a local MCP server with 10 tools. |
+| Give an Agent an EA workflow | A CLI with machine-readable results and errors, plus a local MCP server with 12 tools, including model query and layout checks. |
 
 ## Quick start
 
@@ -70,7 +70,25 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 4. Open `dealership.eap` in Enterprise Architect. The seven editable diagrams are under **Service Workflow**, **Domain Model**, and **Integration Architecture**. For a SQLite project, use a compatible `.qea` or `.qeax` template and a matching SQLite output extension.
 
-Building from source? Run `mvn clean verify` with JDK 17 and Maven and use `target/ea-generator.jar` in the same commands. To write your own model, start with the [examples](examples), [JSON Schema](src/main/resources/schema/ea-generator.schema.json), or [model format guide](docs/model-format.md).
+Building v0.6.0 from source? Run `mvn clean verify` with JDK 17 and Maven and use `target/ea-generator.jar` in the commands. The examples below require v0.6.0 where indicated. [Examples](examples) · [JSON Schema](src/main/resources/schema/ea-generator.schema.json) · [Model format](docs/model-format.md)
+
+## Model Intelligence in v0.6.0
+
+The [shared library example](examples/shared-library.json) defines Book once. The domain and service diagrams reference its same EA GUID with independent rectangles. Rename Book and both diagrams show the updated name. The service package is nested under the domain package.
+
+| Domain model | Service model |
+| :---: | :---: |
+| [![EA 17 reopened domain model](docs/ea060-evidence/shared-domain-ea17.png)](docs/ea060-evidence/shared-domain-ea17.png) | [![EA 17 reopened cross-package service model](docs/ea060-evidence/shared-service-ea17.png)](docs/ea060-evidence/shared-service-ea17.png) |
+
+*Actual EA 17 exports after renaming the shared Book and editing one occurrence.*
+
+```sh
+java -jar target/ea-generator.jar generate examples/shared-library.json --template blank.qea --output library.qea
+java -jar target/ea-generator.jar query library.qea --json
+java -jar target/ea-generator.jar check library.qea --json
+```
+
+Export with `--ir-v2`, edit the shared model JSON, then use the existing diff, update and rollback workflow with a structural patch. [IR v2 and migration](docs/model-intelligence.md) · [Nested UML example](examples/nested-behavior.json)
 
 ## Layout Intelligence in v0.5.0
 
@@ -88,7 +106,7 @@ java -jar ea-generator.jar generate examples/layout-pinned.json --template blank
 java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
 ```
 
-Add `layout: {"x": 68, "y": 70, "width": 250, "height": 100}` to an element. Supply `x` and `y` together to fix its position. Specify either size field independently. When every node has a position, the generator uses all those coordinates as written. To keep edits made in EA, save and close the source project before passing it to `--layout-from`. Explicit fields take precedence over inherited rectangles. [Layout fields, strategy, and matching rules](docs/model-format.md#diagram-layout)
+Add `layout: {"x": 68, "y": 70, "width": 250, "height": 100}` to an element in IR v1 or a placement in IR v2. Supply `x` and `y` together to fix its position. Specify either size field independently. Save and close the existing EA project before passing it to `--layout-from`. Explicit fields take precedence over inherited rectangles. v0.6.0 adds sequence spacing, swimlane placement, state flow layers and deployment layers. [Layout fields and matching rules](docs/model-format.md#diagram-layout)
 
 ## Preview a change to an existing project
 
@@ -116,18 +134,18 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 The Agent can call `ea_validate`, `ea_generate`, and `ea_inspect` for creation, or `ea_export`, `ea_diff`, and `ea_update` to review an existing project and preview eligible edits. File access is bounded by the configured workspace. [Tool arguments and configuration](docs/mcp.md)
 
-In a **two-case pilot** with GPT-6.2 Sol High, the direct-generation route passed **1 of 2** independent database checklists, and the route using EA Generator passed **2 of 2**. Their median times were **90.8 s** and **12.4 s** respectively. [Benchmark setup, per-run checks, token counts, and runner](docs/benchmark.md)
+[Preliminary two-case Agent benchmark](docs/benchmark.md).
 
 ## Compatibility and limits
 
 | Project format | Supported operations | Evidence |
 | --- | --- | --- |
-| Jet 4 `.eap` | Generate, inspect, export, diff | **Verified** in EA 12.0.1209. Open, edit, save, and reopen. |
-| SQLite `.qea` | Generate, inspect, export, diff, update, rollback | **Verified** in EA 17.2.0.1721 (64-bit, Build 1721) using a local QEA. CLI update and rollback are **Database-tested**. |
-| SQLite `.qeax` | Generate, inspect, export, diff, update, rollback | **Verified** in the same EA build using a separately generated local QEAX. CLI update and rollback are **Database-tested**. |
+| Jet 4 `.eap` | Generate, inspect, export, diff, query, check | **Verified** in EA 12.0.1209 (32-bit, Build 1209). Shared element edit, save and reopen. |
+| SQLite `.qea` | Generate, inspect, export, diff, query, check, update, rollback | **Verified** in EA 17.2.0.1721 (64-bit, Build 1721), including one structural update scenario. Other structural changes and rollback are **Database-tested**. |
+| SQLite `.qeax` | Generate, inspect, export, diff, query, check, update, rollback | **Verified** separately in the same EA build, including one structural update scenario. Other structural changes and rollback are **Database-tested**. |
 
-In EA 17, each SQLite format opened all seven dealership diagrams and displayed the Chinese library example. Both retained an edited component name, position, width, and height after a client restart and passed post-edit `inspect` and SQLite integrity checks. The client adjusted the tested use case to a proportional width when the diagram was saved. Other EA 16/17 builds and concurrent access to a network-shared QEAX remain **Unverified**. [EA 17 test report and screenshots](docs/ea17-compatibility.md)
+The v0.6.0 shared model retained the same GUID, Chinese name and independent rectangles after reopening in all three client/format combinations. The final build also opened and saved all seven dealership diagrams in each format. Earlier EA 17 verification documented proportional use-case width adjustment on save. Other EA 16/17 builds and concurrent access to a network-shared QEAX remain **Unverified**. [Earlier EA 17 report](docs/ea17-compatibility.md)
 
-Generation uses a blank template that you supply. Transactional updates cover diagram names, element names, and element notes. Structural changes, layout changes, and Jet writes to existing projects are outside the update scope. The [XMI profile](docs/model-format.md#xmi-profile) covers structural UML. For sequence, activity, and state machine diagrams, use EA projects or the supported JSON model.
+Generation uses a blank template that you supply. In v0.6.0, QEA/QEAX structural edits support the portable IR v2 subset and require explicit consent for deletions. Jet incremental writes remain unsupported. The [XMI profile](docs/model-intelligence.md#xmi) covers the structural subset; behavioral and unsupported native EA constructs require EA projects or raw snapshots. See the [v0.6.0 validation report](docs/ea060-compatibility.md) for operation-specific evidence and restrictions.
 
-The next steps are expanding guarded edits and checking XMI exchange with another UML client. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+Next steps include sequence fragments, activity exception handlers, specialized component interfaces and third-party XMI exchange. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)

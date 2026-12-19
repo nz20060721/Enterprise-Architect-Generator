@@ -53,7 +53,11 @@ final class UmlXmi {
         document.appendChild(root);
         model = typed(root, "uml:Model", "Model");
         model.setAttribute("name", source.model());
-        for (var diagram : source.diagrams()) emitDiagram(diagram);
+        if (source.shared() == null) {
+            for (var diagram : source.diagrams()) emitDiagram(diagram);
+        } else {
+            emitShared(source.shared());
+        }
     }
 
     static Path write(UmlModel source, Path output) throws IOException {
@@ -90,8 +94,20 @@ final class UmlXmi {
         extension.setAttribute("kind", diagram.kind());
         Map<String, Element> nodes = new LinkedHashMap<>();
         for (var item : diagram.elements()) {
+            if (!TYPES.containsKey(item.kind())) throw unsupported("XMI classifier: " + item.kind());
             Element node = typed(pkg, "packagedElement", TYPES.get(item.kind()));
             nodes.put(item.id(), node);
+            emitClassifier(node, item);
+        }
+        for (var link : diagram.relationships()) {
+            if (Set.of("generalization", "composition", "aggregation").contains(link.type())) {
+                throw unsupported("Use IR v2 for this XMI relationship: " + link.type());
+            }
+            emitLink(pkg, nodes, link);
+        }
+    }
+
+    private void emitClassifier(Element node, UmlModel.Element item) {
             node.setAttribute("name", item.name());
             extension(node, "element").setAttribute("sourceId", item.id());
             if (item.notes() != null) {
@@ -110,8 +126,37 @@ final class UmlXmi {
                 }
                 emitMember(op, "ownedParameter", "Parameter", null, method.type(), "return");
             }
+    }
+
+    private void emitShared(SharedModel source) {
+        var packages = new LinkedHashMap<String, Element>();
+        var definitions = source.index(source.packages(), SharedModel.PackageDef::id);
+        for (var p : source.packages()) emitPackage(p, packages, definitions);
+        var nodes = new LinkedHashMap<String, Element>();
+        for (var item : source.elements()) {
+            String type = TYPES.get(item.kind());
+            if (type == null || item.parent() != null) throw unsupported("XMI shared classifier: " + item.kind() + " or nested element.");
+            Element node = typed(packages.get(item.packageId()), "packagedElement", type);
+            nodes.put(item.id(), node);
+            emitClassifier(node, item.in(null, null));
+            if (Boolean.TRUE.equals(item.isAbstract())) node.setAttribute("isAbstract", "true");
         }
-        for (var link : diagram.relationships()) emitLink(pkg, nodes, link);
+        for (var edge : source.relationships()) {
+            emitLink(model, nodes, edge.link());
+        }
+        extension(model, "sharedModel").setTextContent(JSON.valueToTree(source).toString());
+    }
+
+    private Element emitPackage(SharedModel.PackageDef p, Map<String, Element> packages,
+                                Map<String, SharedModel.PackageDef> definitions) {
+        Element existing = packages.get(p.id());
+        if (existing != null) return existing;
+        Element parent = p.parent() == null ? model : emitPackage(definitions.get(p.parent()), packages, definitions);
+        Element element = typed(parent, "packagedElement", "Package");
+        element.setAttribute("name", p.name());
+        extension(element, "element").setAttribute("sourceId", p.id());
+        packages.put(p.id(), element);
+        return element;
     }
 
     private void emitMember(Element parent, String tag, String metaclass, String name, String type, String direction) {
@@ -136,6 +181,19 @@ final class UmlXmi {
                 var first = associationEnd(item, from, link.sourceMultiplicity());
                 var second = associationEnd(item, to, link.targetMultiplicity());
                 item.setAttribute("memberEnd", xmiId(first) + " " + xmiId(second));
+                yield item;
+            }
+            case "aggregation", "composition" -> {
+                var item = typed(pkg, "packagedElement", "Association");
+                var first = associationEnd(item, from, link.sourceMultiplicity());
+                var second = associationEnd(item, to, link.targetMultiplicity());
+                second.setAttribute("aggregation", "composition".equals(link.type()) ? "composite" : "shared");
+                item.setAttribute("memberEnd", xmiId(first) + " " + xmiId(second));
+                yield item;
+            }
+            case "generalization" -> {
+                var item = typed(source, "generalization", "Generalization");
+                item.setAttribute("general", to);
                 yield item;
             }
             case "include", "extend" -> {
@@ -226,6 +284,14 @@ final class UmlXmi {
             List<Element> root = children(xmi);
             if (root.size() != 1 || !named(root.get(0), UML, "Model")) throw unsupported("Expected one UML Model.");
             Element model = root.get(0);
+            Element shared = metadata(model, "sharedModel");
+            if (shared != null) {
+                var parsed = ModelInput.parse(JSON.readTree(shared.getTextContent())).model();
+                if (parsed.shared() == null || !equivalent(model, new UmlXmi(parsed).model)) {
+                    throw unsupported("Shared-model XMI metadata and UML content differ.");
+                }
+                return parsed;
+            }
             Map<String, String> memberTypes = new HashMap<>();
             List<Element> packages = new ArrayList<>();
             for (Element entry : children(model)) {
@@ -247,6 +313,21 @@ final class UmlXmi {
         } catch (ParserConfigurationException | SAXException e) {
             throw new CliFailure(INVALID_MODEL, "Invalid XMI: " + e.getMessage());
         }
+    }
+
+    // The extension is lossless for our structural subset; reject edited UML whose metadata is stale.
+    private static boolean equivalent(Element a, Element b) {
+        if (!a.getTagName().equals(b.getTagName()) || a.getAttributes().getLength() != b.getAttributes().getLength()) return false;
+        for (int i = 0; i < a.getAttributes().getLength(); i++) {
+            var attribute = a.getAttributes().item(i);
+            if (!attribute.getNodeValue().equals(b.getAttribute(attribute.getNodeName()))) return false;
+        }
+        var left = children(a);
+        var right = children(b);
+        if (left.size() != right.size()) return false;
+        if (left.isEmpty()) return a.getTextContent().equals(b.getTextContent());
+        for (int i = 0; i < left.size(); i++) if (!equivalent(left.get(i), right.get(i))) return false;
+        return true;
     }
 
     private static UmlModel.Diagram readDiagram(Element pkg, Map<String, String> memberTypes) {

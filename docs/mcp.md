@@ -15,7 +15,7 @@ Use absolute paths for the JAR and workspace in the client configuration. Tool a
 | `ea_capabilities` | Empty object |
 | `ea_validate` | `model` |
 | `ea_generate` | `model`, `template`, `output`, and optional `layoutFrom` to read previously saved node positions and sizes |
-| `ea_inspect`, `ea_export` | `project` |
+| `ea_inspect`, `ea_export`, `ea_query`, `ea_check` | `project` |
 | `ea_diff` | `before`, `after` |
 | `ea_update` | `project`, `patch`; optional `backup` switches preview to apply |
 | `ea_rollback` | `project`, `receipt`, `backup` |
@@ -23,3 +23,5 @@ Use absolute paths for the JAR and workspace in the client configuration. Tool a
 | `ea_xmi_export` | `model`, `output` |
 
 Responses contain the JSON CLI envelope in a text content item. Paths that leave the workspace through traversal or symlinks are rejected. Use update tools with the same backup and revision rules as the [CLI](agent-cli.md#transactional-update).
+
+`ea_query` reads the IR v2 graph and revision; `ea_check` reports portable graph and approximate layout quality. The existing diff, update and rollback tools accept v2 structural patches. [Model Intelligence](model-intelligence.md)

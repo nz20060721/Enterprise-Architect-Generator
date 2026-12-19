@@ -102,7 +102,7 @@
         "additionalProperties": false,
         "required": ["type", "from", "to"],
         "properties": {
-          "type": { "enum": ["association", "include", "extend"] },
+          "type": { "enum": ["association", "include", "extend", "generalization"] },
           "from": { "$ref": "#/$defs/id" },
           "to": { "$ref": "#/$defs/id" }
         }

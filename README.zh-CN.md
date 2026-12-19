@@ -4,9 +4,9 @@
 
 **用 JSON 生成 UML 图，直接在 Enterprise Architect 中打开和编辑。**
 
-把多张图放进一个工程，读回已有模型、比较版本，也可以让 Agent 通过 MCP 跑完整流程。
+构建共享 UML 模型，在多张图中展示并增量维护，也可以让 Agent 通过 MCP 跑完整流程。
 
-[下载 v0.5.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [智能布局](#v050-智能布局) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
+[最新发布 v0.5.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [v0.6.0 智能模型](#v060-智能模型) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -44,13 +44,13 @@
 
 | 我想做的事 | EA Generator 能交付什么 |
 | --- | --- |
-| 把需求画成 UML | 生成 `.eap`、`.qea` 或 `.qeax` 原生工程。支持七种 UML 图，可在同一个工程内按包组织。 |
-| 控制节点摆放 | 用例图、类图和组件图支持自动排布、固定坐标、自定义尺寸，以及沿用已有工程的节点位置和尺寸。 |
+| 把需求建成 UML 模型 | 生成 `.eap`、`.qea` 或 `.qeax` 原生工程。支持七种 UML 图、IR v2 共享元素和嵌套包。 |
+| 控制节点摆放 | 七种图都支持自动排布、固定坐标、自定义尺寸，以及沿用已有工程的节点位置和尺寸。 |
 | 读懂一个已有 EA 工程 | 用 `inspect` 只读查看图清单和统计，用 `export` 导出可读表的原始快照，或用 `export --ir` 取得可移植的模型 JSON。 |
 | 审查模型变更 | 比较两个工程、快照或模型文件。把输入 JSON 放入 Git，就能像审代码一样审模型差异。 |
-| 安全地改几个字段 | 对 QEA/QEAX 里的图名、元素名和元素备注先预览，再带备份事务写入，必要时用回执撤销。 |
+| 安全地修改模型 | 对 QEA/QEAX 结构变更先预览，再带备份、修订检查和事务写入，必要时用回执撤销。 |
 | 与其他工具交换结构 UML | 导入导出 XMI 2.5.1，覆盖文档定义的用例、类、组件和部署模型子集。 |
-| 把建模流程交给 Agent | 用返回结构化结果和错误的 CLI，或通过本地 MCP Server 调用 10 个工具。 |
+| 把建模流程交给 Agent | 用返回结构化结果和错误的 CLI，或通过本地 MCP Server 调用 12 个工具，包括模型查询和布局检查。 |
 
 ## 快速开始
 
@@ -70,7 +70,25 @@
 
 4. 用 Enterprise Architect 打开 `dealership.eap`，在 **Service Workflow**、**Domain Model** 和 **Integration Architecture** 三个包里就能找到并编辑七张图。生成 SQLite 工程时，换成兼容的 `.qea` 或 `.qeax` 空白模板，并使用对应的 SQLite 输出扩展名。
 
-如果要从源码构建，用 JDK 17 和 Maven 执行 `mvn clean verify`，再把上述命令中的 JAR 路径换成 `target/ea-generator.jar`。编写自己的模型时，可以参考[示例](examples)、[JSON Schema](src/main/resources/schema/ea-generator.schema.json)和[模型格式说明](docs/model-format.md)。
+从源码构建 v0.6.0 时，用 JDK 17 和 Maven 执行 `mvn clean verify`，并使用 `target/ea-generator.jar`。下方标注的新功能需要 v0.6.0。[示例](examples) · [JSON Schema](src/main/resources/schema/ea-generator.schema.json) · [模型格式](docs/model-format.md)
+
+## v0.6.0 智能模型
+
+[共享图书馆示例](examples/shared-library.json)只定义一次 Book。领域图和服务图引用同一个 EA GUID，各自管理位置和尺寸。修改 Book 的名字，两张图都会显示新名称。服务包嵌套在领域包下。
+
+| 领域图 | 服务图 |
+| :---: | :---: |
+| [![EA 17 重开领域图](docs/ea060-evidence/shared-domain-ea17.png)](docs/ea060-evidence/shared-domain-ea17.png) | [![EA 17 重开跨包服务图](docs/ea060-evidence/shared-service-ea17.png)](docs/ea060-evidence/shared-service-ea17.png) |
+
+*EA 17 在共享 Book 改名及其中一个图元位置修改后，重开工程导出的实际图。*
+
+```sh
+java -jar target/ea-generator.jar generate examples/shared-library.json --template blank.qea --output library.qea
+java -jar target/ea-generator.jar query library.qea --json
+java -jar target/ea-generator.jar check library.qea --json
+```
+
+使用 `--ir-v2` 导出共享模型 JSON，编辑后继续使用 diff、update 和 rollback 流程应用结构化补丁。[IR v2 与迁移](docs/model-intelligence.md) · [嵌套 UML 示例](examples/nested-behavior.json)
 
 ## v0.5.0 智能布局
 
@@ -88,7 +106,7 @@ java -jar ea-generator.jar generate examples/layout-pinned.json --template blank
 java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
 ```
 
-在节点中添加 `layout: {"x": 68, "y": 70, "width": 250, "height": 100}`。同时填写 `x` 和 `y` 可固定位置，宽、高可单独指定。所有节点都给出坐标时，生成器逐一照写。要沿用在 EA 中调整的布局，先保存并关闭旧工程，再通过 `--layout-from` 指定它。JSON 中明确给出的字段优先。[布局字段、策略与匹配规则](docs/model-format.md#diagram-layout)
+在 IR v1 节点或 IR v2 图元引用中添加 `layout: {"x": 68, "y": 70, "width": 250, "height": 100}`。同时填写 `x` 和 `y` 可固定位置，宽、高可单独指定。要沿用在 EA 中调整的布局，先保存并关闭旧工程，再通过 `--layout-from` 指定它。JSON 中明确给出的字段优先。v0.6.0 增加生命线间距、泳道排列、状态流程分层和部署分层。[布局字段与匹配规则](docs/model-format.md#diagram-layout)
 
 ## 预览已有工程的修改
 
@@ -116,18 +134,18 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 生成工程时，Agent 可以调用 `ea_validate`、`ea_generate` 和 `ea_inspect`。审查已有工程时，可以用 `ea_export`、`ea_diff` 和 `ea_update` 导出、比较并预览符合条件的更新。工具只访问配置的工作区。[工具参数和配置](docs/mcp.md)
 
-用 GPT-6.2 Sol High 做了**两组配对试跑**。直接生成通过 **1/2**，调用 EA Generator 通过 **2/2**，两条路线的耗时中位数分别为 **90.8 秒**和 **12.4 秒**。通过与否根据独立数据库检查判定。[实验方法、逐次检查、token 记录和脚本](docs/benchmark.md)
+[两组配对的初步 Agent 性能实验](docs/benchmark.md)。
 
 ## 兼容性与限制
 
 | 工程格式 | 支持的操作 | 验证情况 |
 | --- | --- | --- |
-| Jet 4 `.eap` | 生成、检查、导出、对比 | **Verified（客户端实测）**。EA 12.0.1209 实测打开、编辑、保存和重开。 |
-| SQLite `.qea` | 生成、检查、导出、对比、更新、回滚 | **Verified**。EA 17.2.0.1721（64 位，Build 1721）已验证本地 QEA。CLI 事务更新和回滚属于 **Database-tested（数据库级验证）**。 |
-| SQLite `.qeax` | 生成、检查、导出、对比、更新、回滚 | **Verified**。同一 EA 版本已验证独立生成的本地 QEAX。CLI 事务更新和回滚属于 **Database-tested**。 |
+| Jet 4 `.eap` | 生成、检查、导出、对比、查询、验证 | **Verified（客户端实测）**。EA 12.0.1209（32 位，Build 1209）共享元素编辑、保存和重开。 |
+| SQLite `.qea` | 生成、检查、导出、对比、查询、验证、更新、回滚 | **Verified**。EA 17.2.0.1721（64 位，Build 1721）本地 QEA，包括一项增量修改场景。其余结构修改和回滚为 **Database-tested（数据库级验证）**。 |
+| SQLite `.qeax` | 生成、检查、导出、对比、查询、验证、更新、回滚 | **Verified**。同一 EA 版本单独验证，包括一项增量修改场景。其余结构修改和回滚为 **Database-tested**。 |
 
-两种 SQLite 格式都在 EA 17 中打开了经销服务示例的七张图，并显示了中文图书借阅示例。重启客户端后，组件的名称、位置、宽度和高度均保留，编辑后的工程也通过了 `inspect` 与 SQLite 完整性检查。保存用例图时，客户端对测试用例的宽度做了比例调整。其他 EA 16/17 构建及网络共享 QEAX 的并发访问仍为 **Unverified（未实测）**。[EA 17 验证报告与截图](docs/ea17-compatibility.md)
+v0.6.0 的共享模型在三种客户端与格式组合中重开后，保留了同一 GUID、中文名称和独立矩形。最终构建也在三种格式中逐一打开并保存了经销服务七张图。之前 EA 17 实测记录了保存用例图时的比例宽度调整。其他 EA 16/17 构建及网络共享 QEAX 的并发访问仍为 **Unverified（未实测）**。[以前的 EA 17 验证报告](docs/ea17-compatibility.md)
 
-生成工程需要自行准备空白模板。事务更新只支持图名、元素名和元素备注。结构调整、布局修改和已有 Jet 工程写入超出当前更新范围。[XMI 约定](docs/model-format.md#xmi-profile)覆盖结构 UML。时序图、活动图和状态机图可使用 EA 工程或受支持的模型 JSON。
+生成工程需要自行准备空白模板。v0.6.0 支持 QEA/QEAX 的 IR v2 子集结构编辑，删除操作需要明确许可。已有 Jet 工程增量写入仍未支持。[XMI 约定](docs/model-intelligence.md#xmi)覆盖结构子集。行为图及超出此子集的 EA 原生结构需要使用 EA 工程或原始快照。[v0.6.0 兼容性测试报告](docs/ea060-compatibility.md)记录操作级证据和限制。
 
-后续计划扩展可安全修改的模型内容，并用另一款 UML 客户端验证 XMI 互换。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+后续计划包括时序组合片段、活动图异常处理、组件专用接口以及第三方 XMI 互换验证。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)

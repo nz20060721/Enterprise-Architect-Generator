@@ -70,6 +70,9 @@ final class ModelInput {
         if (!(root instanceof ObjectNode object)) {
             throw invalid("", "The JSON root must be an object.");
         }
+        if (root.path("irVersion").isNumber() && root.path("irVersion").decimalValue().compareTo(BigDecimal.valueOf(2)) == 0) {
+            return new Parsed("ir-v2", SharedModel.parse(object).expand());
+        }
         return root.has("irVersion") || root.has("kind") || root.has("elements") || root.has("diagrams")
                 ? readIr(object) : readLegacy(object);
     }
@@ -81,7 +84,7 @@ final class ModelInput {
             throw invalid("/irVersion", "irVersion must be the number 1.");
         }
         if (version.decimalValue().compareTo(BigDecimal.ONE) != 0) {
-            throw new CliFailure(UNSUPPORTED_IR_VERSION, "Supported IR version: 1.", "/irVersion");
+            throw new CliFailure(UNSUPPORTED_IR_VERSION, "Supported IR versions: 1 and 2.", "/irVersion");
         }
         String kind = root.path("kind").textValue();
         String name = bind(root.path("model"), String.class, "/model");
@@ -114,7 +117,11 @@ final class ModelInput {
         return new Parsed("ir", new UmlModel(VERSION, kind, name, diagrams));
     }
 
-    private static Diagram readDiagram(JsonNode input, String path) throws JsonProcessingException {
+    static Diagram readDiagram(JsonNode input, String path) throws JsonProcessingException {
+        return readDiagram(input, path, false);
+    }
+
+    static Diagram readDiagram(JsonNode input, String path, boolean shared) throws JsonProcessingException {
         if (!input.isObject()) {
             throw invalid(path, "A diagram must be an object.");
         }
@@ -137,19 +144,19 @@ final class ModelInput {
             validateLayoutBounds(element, elementPath + "/layout");
             JsonNode fields = input.path("elements").get(i);
             if (kind != DiagramKind.ACTIVITY_DIAGRAM) rejectFields(fields, elementPath, List.of("lane"));
-            if (kind == DiagramKind.CLASS_DIAGRAM) {
+            if (kind == DiagramKind.CLASS_DIAGRAM || shared && INTERFACE.equals(element.kind())) {
                 validateMembers(element, elementPath);
             } else {
                 rejectFields(fields, elementPath, List.of("attributes", "operations"));
             }
         }
-        if (kind == DiagramKind.USE_CASE_DIAGRAM && (!kinds.containsValue(ACTOR) || !kinds.containsValue(USE_CASE))) {
+        if (!shared && kind == DiagramKind.USE_CASE_DIAGRAM && (!kinds.containsValue(ACTOR) || !kinds.containsValue(USE_CASE))) {
             throw invalid(path + "/elements", "At least one actor and one use case are required.");
         }
         if (kinds.isEmpty()) {
             throw invalid(path + "/elements", "At least one element is required.");
         }
-        if (kind == DiagramKind.COMPONENT_DIAGRAM && !kinds.containsValue(COMPONENT)) {
+        if (!shared && kind == DiagramKind.COMPONENT_DIAGRAM && !kinds.containsValue(COMPONENT)) {
             throw invalid(path + "/elements", "At least one component is required.");
         }
         for (Element element : diagram.elements()) {
@@ -194,7 +201,7 @@ final class ModelInput {
         }
     }
 
-    private static void validateLayouts(JsonNode elements, String path, boolean supported) {
+    static void validateLayouts(JsonNode elements, String path, boolean supported) {
         if (!elements.isArray()) return;
         for (int i = 0; i < elements.size(); i++) {
             JsonNode layout = elements.get(i).path("layout");
@@ -280,7 +287,7 @@ final class ModelInput {
         requireName(type, path + "/type");
     }
 
-    private static void validateDiagram(Diagram diagram, DiagramKind kind, Map<String, String> kinds,
+    static void validateDiagram(Diagram diagram, DiagramKind kind, Map<String, String> kinds,
                                         JsonNode originalLinks, String path) {
         requireName(diagram.packageName(), path + "/packageName");
         requireName(diagram.diagram(), path + "/diagram");
@@ -307,13 +314,19 @@ final class ModelInput {
             switch (kind) {
                 case USE_CASE_DIAGRAM -> {
                     if ("association".equals(link.type())) {
-                        if (from.equals(to)) throw invalid(at, "association requires an actor and a use case.");
+                        if (!(ACTOR.equals(from) && USE_CASE.equals(to) || USE_CASE.equals(from) && ACTOR.equals(to))) throw invalid(at, "association requires an actor and a use case.");
+                    } else if ("generalization".equals(link.type())) {
+                        if (!from.equals(to) || !Set.of(ACTOR, USE_CASE).contains(from)) throw invalid(at, "generalization requires actors or use cases of the same kind.");
                     } else if (!USE_CASE.equals(from) || !USE_CASE.equals(to)) {
                         throw invalid(at, link.type() + " requires two use cases.");
                     }
                     rejectFields(originalLinks.get(i), at, List.of("name", "sourceMultiplicity", "targetMultiplicity"));
                 }
                 case CLASS_DIAGRAM -> {
+                    if ("realization".equals(link.type()) && (!CLASS.equals(from) || !INTERFACE.equals(to))) {
+                        throw invalid(at, "realization requires a class and target interface.");
+                    }
+                    if ("generalization".equals(link.type()) && !from.equals(to)) throw invalid(at, "generalization requires classifiers of the same kind.");
                     if (link.name() != null) requireName(link.name(), at + "/name");
                     if (link.sourceMultiplicity() != null) requireName(link.sourceMultiplicity(), at + "/sourceMultiplicity");
                     if (link.targetMultiplicity() != null) requireName(link.targetMultiplicity(), at + "/targetMultiplicity");
@@ -325,6 +338,9 @@ final class ModelInput {
                     }
                     if ("final".equals(from) || "initial".equals(to)) {
                         throw invalid(at, "A final node cannot have outgoing edges and an initial node cannot receive edges.");
+                    }
+                    if ("objectFlow".equals(link.type()) && !"object".equals(from) && !"object".equals(to)) {
+                        throw invalid(at, "objectFlow requires an object node.");
                     }
                 }
                 case DEPLOYMENT_DIAGRAM -> {
@@ -390,7 +406,7 @@ final class ModelInput {
         }
     }
 
-    private static <T> T bind(JsonNode input, Class<T> type, String prefix) throws JsonProcessingException {
+    static <T> T bind(JsonNode input, Class<T> type, String prefix) throws JsonProcessingException {
         try {
             return JSON.treeToValue(input, type);
         } catch (JsonMappingException e) {

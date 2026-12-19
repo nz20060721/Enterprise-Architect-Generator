@@ -57,6 +57,8 @@ final class McpServer {
             tool("generate", "Generate an EA project from a JSON model and a blank template, optionally reusing node positions and sizes from layoutFrom.",
                     in("model"), in("template"), out("output"), new Argument("layoutFrom", Mode.OPTIONAL_INPUT)),
             tool("inspect", "Read EA diagram names, types and package IDs.", in("project")),
+            tool("query", "Read shared model definitions, memberships and native GUIDs.", in("project")),
+            tool("check", "Validate portable model references and report layout quality indicators.", in("project")),
             tool("export", "Export accessible user tables and the current project revision.", in("project")),
             tool("diff", "Compare two projects or two JSON models, or compare a project with a JSON model.", in("before"), in("after")),
             tool("update", "Validate a guarded patch. Supply a new backup path to apply it.", in("project"), in("patch"),

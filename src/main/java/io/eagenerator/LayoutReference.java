@@ -12,7 +12,7 @@ import static io.eagenerator.DiagramLayout.Bounds;
 import static io.eagenerator.UmlModel.*;
 
 final class LayoutReference {
-    static final LayoutReference EMPTY = new LayoutReference(Map.of());
+    static final LayoutReference EMPTY = new LayoutReference(Map.of(), Map.of());
 
     private record Key(String packageName, String diagram, String eaType) {}
 
@@ -29,8 +29,9 @@ final class LayoutReference {
     }
 
     private final Map<Key, View> views;
+    private final Map<String, View> byGuid;
 
-    private LayoutReference(Map<Key, View> views) { this.views = views; }
+    private LayoutReference(Map<Key, View> views, Map<String, View> byGuid) { this.views = views; this.byGuid = byGuid; }
 
     static LayoutReference read(ProjectSnapshot snapshot) {
         var packages = new HashMap<Long, String>();
@@ -67,11 +68,22 @@ final class LayoutReference {
             if (guid != null && !guid.isBlank()) view.add(guid.toUpperCase(Locale.ROOT),
                     new Placement(object.path("object_type").asText(), object.path("ntype").asInt(), bounds));
         }
-        return new LayoutReference(views);
+        var byGuid = new HashMap<String, View>();
+        for (View view : byId.values()) {
+            if (byGuid.putIfAbsent(view.guid.toUpperCase(Locale.ROOT), view) != null) {
+                throw new CliFailure(CliFailure.Code.INVALID_PROJECT, "Duplicate diagram GUID.");
+            }
+        }
+        return new LayoutReference(views, byGuid);
     }
 
     Map<String, Bounds> forDiagram(Diagram diagram, DiagramKind kind) {
-        View view = views.get(new Key(diagram.packageName(), diagram.diagram(), kind.eaType));
+        return forDiagram(diagram, kind, null);
+    }
+
+    Map<String, Bounds> forDiagram(Diagram diagram, DiagramKind kind, String diagramGuid) {
+        View view = diagramGuid == null ? views.get(new Key(diagram.packageName(), diagram.diagram(), kind.eaType))
+                : byGuid.get(diagramGuid.toUpperCase(Locale.ROOT));
         if (view == null) return Map.of();
         var result = new HashMap<String, Bounds>();
         for (Element element : diagram.elements()) {
@@ -84,7 +96,7 @@ final class LayoutReference {
         return result;
     }
 
-    private static Bounds bounds(JsonNode row) {
+    static Bounds bounds(JsonNode row) {
         for (String name : new String[]{"rectleft", "recttop", "rectright", "rectbottom"}) {
             var value = row.path(name);
             if (!value.isIntegralNumber() || !value.canConvertToInt()) return null;

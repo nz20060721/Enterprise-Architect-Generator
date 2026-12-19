@@ -34,7 +34,7 @@ CREATE TABLE t_connector (
     PtStartX INTEGER, PtStartY INTEGER, PtEndX INTEGER, PtEndY INTEGER,
     Name TEXT, Top_Mid_Label TEXT, SourceCard TEXT, DestCard TEXT, Btm_Start_Label TEXT, Btm_End_Label TEXT,
     SourceAccess TEXT, DestAccess TEXT, SourceContainment TEXT, DestContainment TEXT, SourceIsNavigable BOOLEAN,
-    DestIsNavigable BOOLEAN, RouteStyle INTEGER, LineColor INTEGER, DiagramID INTEGER, ea_guid TEXT UNIQUE,
+    DestIsNavigable BOOLEAN, DestIsAggregate INTEGER, RouteStyle INTEGER, LineColor INTEGER, DiagramID INTEGER, ea_guid TEXT UNIQUE,
     FOREIGN KEY (Start_Object_ID) REFERENCES t_object(Object_ID),
     FOREIGN KEY (End_Object_ID) REFERENCES t_object(Object_ID)
 );
