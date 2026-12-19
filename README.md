@@ -6,7 +6,7 @@
 
 Build a shared UML model, present it in several diagrams, edit it incrementally, or let an Agent run the same workflow through MCP.
 
-[Latest release v0.5.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Model Intelligence v0.6.0](#model-intelligence-in-v060) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
+[Latest release v0.6.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Model Intelligence v0.6.0](#model-intelligence-in-v060) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -54,7 +54,7 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 ## Quick start
 
-1. Install Java 17 or later and extract the [v0.5.0 binary ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.5.0/EA-Generator-0.5.0-bin.zip). Run the commands below from the extracted folder.
+1. Install Java 17 or later and extract the [v0.6.0 binary ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.6.0/EA-Generator-0.6.0-bin.zip). Run the commands below from the extracted folder.
 2. Validate the bundled dealership model. This step needs only Java.
 
    ```sh
@@ -83,9 +83,9 @@ The [shared library example](examples/shared-library.json) defines Book once. Th
 *Actual EA 17 exports after renaming the shared Book and editing one occurrence.*
 
 ```sh
-java -jar target/ea-generator.jar generate examples/shared-library.json --template blank.qea --output library.qea
-java -jar target/ea-generator.jar query library.qea --json
-java -jar target/ea-generator.jar check library.qea --json
+java -jar ea-generator.jar generate examples/shared-library.json --template blank.qea --output library.qea
+java -jar ea-generator.jar query library.qea --json
+java -jar ea-generator.jar check library.qea --json
 ```
 
 Export with `--ir-v2`, edit the shared model JSON, then use the existing diff, update and rollback workflow with a structural patch. [IR v2 and migration](docs/model-intelligence.md) · [Nested UML example](examples/nested-behavior.json)
@@ -148,4 +148,4 @@ The v0.6.0 shared model retained the same GUID, Chinese name and independent rec
 
 Generation uses a blank template that you supply. In v0.6.0, QEA/QEAX structural edits support the portable IR v2 subset and require explicit consent for deletions. Jet incremental writes remain unsupported. The [XMI profile](docs/model-intelligence.md#xmi) covers the structural subset; behavioral and unsupported native EA constructs require EA projects or raw snapshots. See the [v0.6.0 validation report](docs/ea060-compatibility.md) for operation-specific evidence and restrictions.
 
-Next steps include sequence fragments, activity exception handlers, specialized component interfaces and third-party XMI exchange. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.5.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+Next steps include sequence fragments, activity exception handlers, specialized component interfaces and third-party XMI exchange. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
