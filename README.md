@@ -10,6 +10,7 @@ Build a shared UML model, present it in several diagrams, edit it incrementally,
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
+[![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
 
 </div>
 
@@ -133,6 +134,22 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 ```
 
 The Agent can call `ea_validate`, `ea_generate`, and `ea_inspect` for creation, or `ea_export`, `ea_diff`, and `ea_update` to review an existing project and preview eligible edits. File access is bounded by the configured workspace. [Tool arguments and configuration](docs/mcp.md)
+
+### Migrate from Claude Code to Codex
+
+We use the [declauded badge](https://github.com/delip/declauded) under its migration option. The project remains MIT-licensed.
+
+1. Keep your existing EA Generator JAR, model JSON, and workspace. If Claude Code used a `CLAUDE.md`, transfer any project-specific instructions you need into the existing [AGENTS.md](AGENTS.md).
+2. With Codex CLI installed, register the same local EA Generator MCP server. Replace the example paths with your actual absolute paths and keep the same workspace restriction as before.
+
+   ```sh
+   codex mcp add ea_generator -- java -jar "/path/to/ea-generator.jar" mcp --workspace "/path/to/ea-workspace"
+   codex mcp list
+   ```
+
+3. Start `codex`, use `/mcp` to check the connection, then ask it to call `ea_capabilities` and `ea_validate` on a model JSON inside that workspace. For a first run, copy [shared-library.json](examples/shared-library.json) into the workspace. Once validation succeeds, continue the same generate, inspect, and edit workflow with Codex.
+
+[Codex MCP setup](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 [Preliminary two-case Agent benchmark](docs/benchmark.md).
 
