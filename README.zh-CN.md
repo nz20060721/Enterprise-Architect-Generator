@@ -10,6 +10,7 @@
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
+[![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
 
 </div>
 
@@ -133,6 +134,22 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 ```
 
 生成工程时，Agent 可以调用 `ea_validate`、`ea_generate` 和 `ea_inspect`。审查已有工程时，可以用 `ea_export`、`ea_diff` 和 `ea_update` 导出、比较并预览符合条件的更新。工具只访问配置的工作区。[工具参数和配置](docs/mcp.md)
+
+### 从 Claude Code 迁移到 Codex
+
+本项目依据 [declauded 徽章](https://github.com/delip/declauded) 的迁移条件使用该徽章，继续采用 MIT 许可证。
+
+1. 保留现有的 EA Generator JAR、模型 JSON 和工作区。如果 Claude Code 使用了 `CLAUDE.md`，将仍需要的项目专用指引整理到现有的 [AGENTS.md](AGENTS.md) 中。
+2. 安装 Codex CLI 后，注册原有的本地 EA Generator MCP 服务。将示例路径替换为实际绝对路径，并沿用原来的工作区访问范围。
+
+   ```sh
+   codex mcp add ea_generator -- java -jar "/path/to/ea-generator.jar" mcp --workspace "/path/to/ea-workspace"
+   codex mcp list
+   ```
+
+3. 启动 `codex`，用 `/mcp` 检查连接，再让 Codex 调用 `ea_capabilities` 和 `ea_validate` 校验工作区内的模型 JSON。首次使用可将 [shared-library.json](examples/shared-library.json) 复制到工作区。校验通过后，继续用 Codex 完成原有的生成、检查和编辑流程。
+
+[Codex MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Codex 项目指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 [两组配对的初步 Agent 性能实验](docs/benchmark.md)。
 
