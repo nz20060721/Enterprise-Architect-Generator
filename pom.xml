@@ -60,6 +60,14 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <!-- Shade replaces the main artifact. Always recreate the thin JAR before
+             packaging again, notably after native-image tracing. -->
+        <configuration><forceCreation>true</forceCreation></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <version>3.6.0</version>
         <executions>

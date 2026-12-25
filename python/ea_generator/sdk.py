@@ -1,4 +1,5 @@
 """No downloads, shell execution, EA client or Java API bindings are used."""
+import base64
 import json
 import os
 import platform
@@ -87,7 +88,11 @@ class Engine:
         try:
             environment = dict(os.environ)
             environment.setdefault("EA_GENERATOR_PYTHON", str(Path(sys.executable).resolve()))
-            completed = subprocess.run(self.command + [command] + [os.fspath(x) for x in args] + ["--json"],
+            words = [command] + [os.fspath(x) for x in args] + ["--json"]
+            if getattr(self, "_capabilities", {}).get("argumentTransport") == "base64-json-utf8":
+                # The ASCII launcher envelope avoids Windows Java argv code-page loss.
+                words = ["--args-base64", base64.b64encode(json.dumps(words, ensure_ascii=False).encode("utf-8")).decode("ascii")]
+            completed = subprocess.run(self.command + words,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                        timeout=self.timeout, check=False, env=environment)
         except subprocess.TimeoutExpired as exc:

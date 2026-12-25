@@ -11,6 +11,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,11 +38,21 @@ public final class Main {
             java -jar ea-generator.jar xmi-export MODEL.json|PROJECT OUTPUT.xmi [--json]
             java -jar ea-generator.jar xmi-import INPUT.xmi [--json]
             java -jar ea-generator.jar mcp --workspace DIRECTORY
+            java -jar ea-generator.jar --args-base64 BASE64_UTF8_JSON_ARRAY
             """.stripTrailing();
 
     private record Outcome(Object data, String text) {}
 
     public static void main(String[] args) {
+        if (args.length > 0 && "--args-base64".equals(args[0])) {
+            try {
+                args = decodeArgs(args);
+            } catch (IOException | IllegalArgumentException e) {
+                System.exit(error(null, true, new PrintStream(System.out, true, StandardCharsets.UTF_8),
+                        System.err, usage("Invalid encoded argument array.")));
+                return;
+            }
+        }
         if (args.length > 0 && "mcp".equals(args[0])) {
             if (args.length != 3 || !"--workspace".equals(args[1])) {
                 System.err.println("Usage: mcp --workspace DIRECTORY");
@@ -58,6 +69,23 @@ public final class Main {
         int status = run(args, new PrintStream(System.out, true, StandardCharsets.UTF_8),
                 new PrintStream(System.err, true, StandardCharsets.UTF_8));
         if (status != 0) System.exit(status);
+    }
+
+    // Java's Windows launcher can lose characters before main receives argv on
+    // a non-Unicode code page. An ASCII envelope preserves exact UTF-8 strings,
+    // including MCP workspace paths, without changing command semantics.
+    static String[] decodeArgs(String[] args) throws IOException {
+        if (args.length != 2 || args[1].length() > 1_048_576) throw new IllegalArgumentException();
+        var bytes = Base64.getDecoder().decode(args[1]);
+        var json = ModelInput.JSON.readTree(bytes);
+        if (json == null || !json.isArray() || json.isEmpty() || json.size() > 4096) throw new IllegalArgumentException();
+        List<String> decoded = new ArrayList<>();
+        for (var word : json) {
+            if (!word.isTextual() || word.textValue().indexOf('\0') >= 0) throw new IllegalArgumentException();
+            decoded.add(word.textValue());
+        }
+        if (decoded.get(0).equals("--args-base64")) throw new IllegalArgumentException();
+        return decoded.toArray(String[]::new);
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
@@ -301,6 +329,7 @@ public final class Main {
                 .map(kind -> kind.id).toList();
         return new Outcome(Map.ofEntries(Map.entry("version", version), Map.entry("irVersion", 2),
                 Map.entry("irVersions", List.of(1, 2)), Map.entry("json", true),
+                Map.entry("argumentTransport", "base64-json-utf8"),
                 Map.entry("commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
                         "xmi-import", "xmi-export", "mcp", "query", "check", "analyze", "sync")),
                 Map.entry("runtime", Map.of("kind", SourceAnalyzer.nativeRuntime() ? "native-image" : "jvm", "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"))),

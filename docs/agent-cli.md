@@ -15,6 +15,8 @@ Start with the commands in the [Quick start](../README.md#quick-start) or run th
 
 The CLI commands take arguments and file paths. The MCP server reads JSON-RPC on stdin. Missing required arguments produce `USAGE`. Capture stdout, stderr, and the exit code separately so the caller can report a JVM launch failure or another process failure that produces no JSON envelope.
 
+For clients that launch Java on Windows with a legacy ANSI code page, `capabilities` advertises `argumentTransport: "base64-json-utf8"`. Pass `--args-base64 BASE64` as the only launcher arguments, where BASE64 encodes the UTF-8 JSON array of ordinary CLI arguments (including `--json`). This preserves non-ASCII paths without relying on the Java launcher's code-page conversion. The original CLI form remains supported. MCP can use the same envelope for `mcp --workspace DIRECTORY` without consuming its JSON-RPC stdin. The SDK negotiates this transport automatically.
+
 CLI 命令通过参数接收文件路径。MCP 服务通过标准输入接收 JSON-RPC。缺少必填参数会返回 `USAGE`。请分别捕获标准输出、标准错误和退出码，以区分 CLI 响应与 JVM 启动失败等没有 JSON 响应的进程故障。
 
 Use matching template storage. SQLite accepts a blank `.qea` or `.qeax` template and produces either extension. Jet accepts a blank Jet 4.0 `.eap` or `.eapx` template and produces `.eap`. The suffix of the output selects the backend. When present, `--format` must match that suffix.
