@@ -9,11 +9,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     strategy:
+      fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-2025, ubuntu-24.04, macos-26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -24,5 +29,40 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install trusted pinned syntax parser outside source tree
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ea-parser" --ignore-scripts --no-audit --no-fund @babel/parser@7.29.11
+          echo "EA_GENERATOR_BABEL=$(node -p 'require.resolve("@babel/parser", {paths:[process.argv[1]]})' "$RUNNER_TEMP/ea-parser")" >> "$GITHUB_ENV"
+          echo "EA_GENERATOR_NODE=$(node -p process.execPath)" >> "$GITHUB_ENV"
+          echo "EA_GENERATOR_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
       - name: Build and test with synthetic fixtures
-        run: mvn --batch-mode --no-transfer-progress clean verify
+        shell: bash
+        run: mvn --batch-mode --no-transfer-progress -Dea.native.fixtures=target/native-fixtures clean verify
+      - name: Install and exercise SDK wheel
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps -w target/wheels .
+          python -m pip install --no-deps target/wheels/*.whl
+          python -m unittest discover -s python/tests -v
+          python -m pip uninstall -y ea-generator
+      - name: Checksums
+        if: matrix.os == 'ubuntu-24.04'
+        run: sha256sum target/ea-generator.jar target/wheels/*.whl > target/SHA256SUMS.txt
+      - name: Upload JAR and wheel (not a release)
+        if: matrix.os == 'ubuntu-24.04'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ea-generator-jar-and-sdk
+          path: |
+            target/ea-generator.jar
+            target/wheels/*.whl
+            LICENSE
+            THIRD-PARTY-NOTICES.txt
+            target/SHA256SUMS.txt

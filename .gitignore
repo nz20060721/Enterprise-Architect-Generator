@@ -8,3 +8,9 @@
 *.qeax-*
 *.ldb
 *.laccdb
+/build/
+/dist/
+/python/*.egg-info/
+__pycache__/
+*.pyc
+/node_modules/

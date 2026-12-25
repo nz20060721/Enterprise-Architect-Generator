@@ -1,0 +1,78 @@
+name: Native Image (experimental)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            platform: windows-x64
+            executable: target/ea-gen.exe
+          - os: ubuntu-24.04
+            platform: linux-x64
+            executable: target/ea-gen
+          - os: macos-26
+            platform: macos-arm64
+            executable: target/ea-gen
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: graalvm/setup-graalvm@v1
+        with:
+          distribution: graalvm-community
+          java-version: '25.0.1'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cache: maven
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install trusted pinned AST parser
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ea-parser" --ignore-scripts --no-audit --no-fund @babel/parser@7.29.11
+          echo "EA_GENERATOR_BABEL=$(node -p 'require.resolve("@babel/parser", {paths:[process.argv[1]]})' "$RUNNER_TEMP/ea-parser")" >> "$GITHUB_ENV"
+          echo "EA_GENERATOR_NODE=$(node -p process.execPath)" >> "$GITHUB_ENV"
+          echo "EA_GENERATOR_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+      - name: JVM regression and native fixtures
+        shell: bash
+        run: mvn --batch-mode --no-transfer-progress -Dea.native.fixtures=target/native-fixtures clean verify
+      - name: Trace actual CLI operations for reflection and JNI metadata
+        run: python tools/native_smoke.py --trace
+      - name: Build complete executable (no fallback image)
+        run: mvn --batch-mode --no-transfer-progress -Pnative -DskipTests package
+      - name: Native runtime and databases without Java on PATH
+        run: python tools/native_smoke.py --native ${{ matrix.executable }}
+      - name: Verify native SDK backend
+        shell: bash
+        run: |
+          python -m pip wheel --no-deps -w target/wheels .
+          python -m pip install --no-deps target/wheels/*.whl
+          EA_GENERATOR_NATIVE="$(python -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' '${{ matrix.executable }}')" python -m unittest discover -s python/tests -v
+      - name: Pack verified platform artifact
+        run: python tools/package_native.py ${{ matrix.platform }} ${{ matrix.executable }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ea-generator-${{ matrix.platform }}
+          path: |
+            target/distribution/*

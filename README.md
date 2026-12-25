@@ -2,9 +2,9 @@
 
 # Enterprise-Architect-Generator
 
-**Turn JSON into UML diagrams you can open and edit in Enterprise Architect.**
+**Agent First. From Source Code to Native Models.**
 
-Build a shared UML model, present it in several diagrams, edit it incrementally, or let an Agent run the same workflow through MCP.
+Turn source code or JSON into editable native Enterprise Architect projects. Build a shared UML model, present it in several diagrams, edit it incrementally, or let an Agent run the same workflow through MCP.
 
 [Latest release v0.6.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Model Intelligence v0.6.0](#model-intelligence-in-v060) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
 
@@ -13,6 +13,36 @@ Build a shared UML model, present it in several diagrams, edit it incrementally,
 [![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
 
 </div>
+
+## Code to Model in v0.7.0
+
+Analyze source without executing it. Generate `.eap`, `.qea` or `.qeax` with your own legal blank template. The same IR v2 graph powers class and package/component views.
+
+```sh
+mvn clean verify
+java -jar target/ea-generator.jar analyze examples/source/python --language python --output model.json --json
+java -jar target/ea-generator.jar generate model.json --template blank.eapx --output library.eap
+```
+
+```python
+from ea_generator import Engine, Project
+
+engine = Engine(jar="/absolute/path/to/ea-generator.jar")  # native executable preferred when installed
+project = Project.from_source("./src", language="python", engine=engine)
+project.generate(template="blank.eapx", output="system.eap")
+```
+
+| Language | Syntax parser | Source diagrams |
+| --- | --- | --- |
+| Java | JDK javac AST (JAR) | Class, component |
+| Python | CPython AST | Class, component |
+| TypeScript / JavaScript | Trusted pinned Babel parser + Node.js | Class, component |
+
+Source analysis is syntax-only: unresolved imports/types are reported; no runtime call trace is inferred. The SDK wheel is backend-independent. Experimental Windows x64, Linux x64 and macOS ARM64 Native Images have passed no-JVM-on-PATH database and SDK CI tests. No stable native release is published. See the [actual verification matrix](docs/ea070-compatibility.md), [source examples and sync](docs/code-to-model.md), [Python SDK](docs/python-sdk.md) and [Native Image build](docs/native-build.md). The latest published release remains v0.6.0.
+
+**Self-analysis:** the local JAR benchmark generated the project's own 27 Java files into 87 shared elements, 68 relationships and 3 diagrams. See [raw measurements](docs/ea070-benchmark.json); client screenshots of this Java model remain pending.
+
+**Real-client acceptance:** Python-source EAP (EA 12.0.0.1209), QEA and QEAX (EA 17.2.0.1721) passed native client open, class/component diagram activation, Unicode and layout edits, save and reopen. Optional PNG export was skipped for EA 12 after its export call stalled. See the [real-client evidence](docs/ea070-compatibility.md#real-client-acceptance).
 
 ## See the results
 
@@ -51,7 +81,7 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 | Review a model change | A JSON diff between projects, snapshots, or model files. Keep the input JSON in Git to review model changes as text. |
 | Apply a model edit safely | Preview QEA/QEAX structural changes and apply with a backup, revision check, transaction and rollback receipt. |
 | Move structural UML between tools | XMI 2.5.1 import and export for the supported use case, class, component, and deployment subset. |
-| Give an Agent an EA workflow | A CLI with machine-readable results and errors, plus a local MCP server with 12 tools, including model query and layout checks. |
+| Give an Agent an EA workflow | A CLI with machine-readable results and errors, plus a local MCP server with 14 tools, including source analysis and sync preview. |
 
 ## Quick start
 

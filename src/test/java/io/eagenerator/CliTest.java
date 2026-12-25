@@ -13,6 +13,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,10 +29,11 @@ final class CliTest {
     void capabilitiesAdvertiseCommandsAndSchema() throws IOException {
         Reply reply = call("--json", "capabilities");
         JsonNode result = reply.ok();
-        assertEquals("0.6.0", result.path("version").asText());
+        assertEquals("0.7.0", result.path("version").asText());
         assertEquals(2, result.path("irVersion").asInt());
         assertEquals("capabilities --schema", result.path("schemaCommand").asText());
-        assertEquals(13, result.path("commands").size());
+        assertEquals(15, result.path("commands").size());
+        assertEquals("base64-json-utf8", result.path("argumentTransport").asText());
         assertEquals(3, result.path("formats").size());
         assertTrue(result.at("/formats/0/clientVerified").booleanValue());
         assertEquals("12.0.1209", result.at("/formats/0/verifiedClientVersions/0").asText());
@@ -49,6 +52,19 @@ final class CliTest {
         assertTrue(schema.at("/$defs/componentElement").isObject());
         assertTrue(schema.at("/$defs/layout/dependentRequired/x").isArray());
         assertEquals(schema, ModelInput.JSON.readTree(call("capabilities", "--schema").out()));
+    }
+
+    @Test
+    void encodedArgumentsPreserveUnicodeAndRejectInvalidInput() throws IOException {
+        String[] words = {"validate", temp.resolve("\u4e2d\u6587 space.json").toString(), "--json"};
+        Files.copy(IR, Path.of(words[1]));
+        String payload = Base64.getEncoder().encodeToString(ModelInput.JSON.writeValueAsBytes(words));
+        assertArrayEquals(words, Main.decodeArgs(new String[]{"--args-base64", payload}));
+        assertTrue(call(Main.decodeArgs(new String[]{"--args-base64", payload})).ok().has("model"));
+        for (String invalid : List.of("[]", "[null]", "[123]", "[\"--args-base64\",\"abc\"]", "[\"x\\u0000\"]")) {
+            String encoded = Base64.getEncoder().encodeToString(invalid.getBytes(StandardCharsets.UTF_8));
+            assertThrows(IllegalArgumentException.class, () -> Main.decodeArgs(new String[]{"--args-base64", encoded}));
+        }
     }
 
     @Test

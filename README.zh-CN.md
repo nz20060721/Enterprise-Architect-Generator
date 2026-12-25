@@ -2,7 +2,7 @@
 
 # Enterprise-Architect-Generator
 
-**用 JSON 生成 UML 图，直接在 Enterprise Architect 中打开和编辑。**
+**Agent First. From Source Code to Native Models.**
 
 构建共享 UML 模型，在多张图中展示并增量维护，也可以让 Agent 通过 MCP 跑完整流程。
 
@@ -13,6 +13,34 @@
 [![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
 
 </div>
+
+## v0.7.0 Code to Model（开发版）
+
+静态分析源代码生成共享 IR v2 类图、模块/组件图，再使用自己的合法空白模板直接生成 `.eap`、`.qea`、`.qeax`，不执行被分析代码。
+
+```sh
+mvn clean verify
+java -jar target/ea-generator.jar analyze examples/source/python --language python --output model.json --json
+java -jar target/ea-generator.jar generate model.json --template blank.eapx --output library.eap
+```
+
+```python
+from ea_generator import Engine, Project
+
+engine = Engine(jar="/absolute/path/to/ea-generator.jar")
+project = Project.from_source("./src", language="python", engine=engine)
+project.generate(template="blank.eapx", output="system.eap")
+```
+
+| 语言 | 解析器 | 源码图表 |
+| --- | --- | --- |
+| Java | JDK javac AST（JAR） | 类图、组件图 |
+| Python | CPython AST | 类图、组件图 |
+| TypeScript / JavaScript | 可信固定版本 Babel + Node.js | 类图、组件图 |
+
+无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。实验性 Windows x64、Linux x64 和 macOS ARM64 Native Image 已通过无 Java PATH 的数据库及 SDK CI 验证，未正式发布稳定版。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。最新正式发布仍为 v0.6.0。
+
+**真实客户端实测：** Python 源码生成的 EAP（EA 12.0.0.1209）、QEA 和 QEAX（EA 17.2.0.1721）均完成打开工程、激活类图和组件图、编辑中文名称及布局、保存重开验证。EA 12 的可选 PNG 导出调用曾阻塞，因此最终验收跳过该项。详见[实测记录](docs/ea070-compatibility.md#real-client-acceptance)。
 
 ## 成果展示
 

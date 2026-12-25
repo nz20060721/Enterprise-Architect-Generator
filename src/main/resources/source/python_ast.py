@@ -1,0 +1,178 @@
+"""Trusted CPython AST adapter. Reads source text on stdin; never imports the source."""
+import ast
+import json
+import sys
+
+
+def dotted(node):
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        parent = dotted(node.value)
+        return parent + '.' + node.attr if parent else None
+    return None
+
+
+def annotation(node):
+    if node is None:
+        return 'unknown'
+    if hasattr(ast, 'unparse'):
+        return ast.unparse(node)
+    name = dotted(node)
+    if name:
+        return name
+    if isinstance(node, ast.Subscript):
+        return annotation(node.value) + '[' + annotation(node.slice) + ']'
+    if isinstance(node, ast.Index):
+        return annotation(node.value)
+    if isinstance(node, (ast.Tuple, ast.List)):
+        return ', '.join(annotation(x) for x in node.elts)
+    if isinstance(node, ast.Str):
+        return node.s
+    if isinstance(node, ast.NameConstant):
+        return str(node.value)
+    return 'unknown'
+
+
+def refs(node):
+    name = dotted(node)
+    if name:
+        yield name
+    elif isinstance(node, ast.Subscript):
+        yield from refs(node.value)
+        yield from refs(node.slice)
+    elif isinstance(node, ast.Index):
+        yield from refs(node.value)
+    elif isinstance(node, (ast.Tuple, ast.List)):
+        for item in node.elts:
+            yield from refs(item)
+    elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+        yield from refs(node.left)
+        yield from refs(node.right)
+    elif isinstance(node, ast.Str) and len(node.s) < 256:
+        # Forward annotations are only parsed as expressions, never evaluated.
+        try:
+            body = ast.parse(node.s, mode='eval').body
+            if not isinstance(body, ast.Str):
+                yield from refs(body)
+        except (SyntaxError, RecursionError):
+            pass
+
+
+def member(name, hint, node):
+    return dict(name=name, type=annotation(hint), line=getattr(node, 'lineno', 0))
+
+
+def analyze(source):
+    path = source['path']
+    parts = path.split('/')
+    parts[-1] = parts[-1].rsplit('.', 1)[0]
+    package = parts[:-1]
+    module = '.'.join(package if parts[-1] == '__init__' else parts) or '__root__'
+    tree = ast.parse(source['text'], filename=path)
+    unit = dict(path=path, module=module, imports={}, moduleImports=[], types=[])
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                unit['imports'][alias.asname or alias.name.split('.')[0]] = alias.name if alias.asname else alias.name.split('.')[0]
+                unit['moduleImports'].append(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level > len(package) + 1:
+                continue
+            prefix = '.'.join(package[:len(package) - node.level + 1]) if node.level else ''
+            base = '.'.join(x for x in [prefix, node.module] if x)
+            for alias in node.names:
+                if alias.name == '*':
+                    if base:
+                        unit['moduleImports'].append(base)
+                    continue
+                symbol = '.'.join(x for x in [base, alias.name] if x)
+                unit['imports'][alias.asname or alias.name] = symbol
+                unit['moduleImports'].append(symbol)
+
+    def cls(node, parent):
+        symbol = parent + '.' + node.name
+        bases = [dotted(x) or (dotted(x.value) if isinstance(x, ast.Subscript) else None) for x in node.bases]
+        canonical = [unit['imports'].get(x, x) for x in bases if x]
+        kind = 'interface' if 'typing.Protocol' in canonical else 'enum' if any(x in ('enum.Enum', 'enum.IntEnum', 'enum.StrEnum') for x in canonical) else 'class'
+        abstract = any(x in ('abc.ABC', 'abc.ABCMeta') for x in canonical)
+        record = dict(name=node.name, symbol=symbol, kind=kind, abstract=abstract, line=node.lineno, attributes=[], operations=[], refs=[])
+        unit['types'].append(record)
+        fields = {}
+
+        def add_refs(hint, kind='dependency'):
+            for target in refs(hint):
+                record['refs'].append(dict(kind=kind, target=target))
+
+        def add_field(name, hint, statement):
+            if name not in fields or hint is not None:
+                fields[name] = member(name, hint, statement)
+            add_refs(hint)
+
+        for base, target in zip(node.bases, bases):
+            if target:
+                record['refs'].append(dict(kind='generalization', target=target))
+            if isinstance(base, ast.Subscript):
+                add_refs(base.slice)
+        for child in node.body:
+            if isinstance(child, ast.ClassDef):
+                cls(child, symbol)
+            elif isinstance(child, ast.AnnAssign) and isinstance(child.target, ast.Name):
+                add_field(child.target.id, child.annotation, child)
+            elif isinstance(child, ast.Assign):
+                for target in child.targets:
+                    if isinstance(target, ast.Name):
+                        add_field(target.id, None, child)
+            elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                params = []
+                arguments = child.args
+                items = list(getattr(arguments, 'posonlyargs', [])) + arguments.args
+                if arguments.vararg:
+                    items.append(arguments.vararg)
+                items.extend(arguments.kwonlyargs)
+                if arguments.kwarg:
+                    items.append(arguments.kwarg)
+                for arg in items:
+                    if arg.arg in ('self', 'cls') and arg is items[0]:
+                        continue
+                    params.append(member(arg.arg, arg.annotation, arg))
+                    add_refs(arg.annotation)
+                operation = member(child.name, child.returns, child)
+                if child.name == '__init__' and not child.returns:
+                    operation['type'] = 'None'
+                operation['parameters'] = params
+                record['operations'].append(operation)
+                add_refs(child.returns)
+                if any((unit['imports'].get(dotted(d), dotted(d)) == 'abc.abstractmethod') for d in child.decorator_list):
+                    record['abstract'] = True
+                # Only direct constructor statements, not nested control flow or arbitrary dynamic bindings.
+                if child.name == '__init__':
+                    for statement in child.body:
+                        if isinstance(statement, ast.AnnAssign):
+                            targets, hint = [statement.target], statement.annotation
+                        elif isinstance(statement, ast.Assign):
+                            targets, hint = statement.targets, None
+                        else:
+                            continue
+                        for target in targets:
+                            if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == 'self':
+                                add_field(target.attr, hint, statement)
+        record['attributes'] = list(fields.values())
+
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef):
+            cls(node, module)
+    return unit
+
+
+def main():
+    units = []
+    for source in json.loads(sys.stdin.buffer.read().decode('utf-8')):
+        try:
+            units.append(analyze(source))
+        except (SyntaxError, RecursionError) as exc:
+            return dict(error='Python syntax/depth error at {}:{}: {}'.format(source['path'], getattr(exc, 'lineno', 0), str(exc)))
+    return dict(units=units, diagnostics=[])
+
+
+sys.stdout.buffer.write(json.dumps(main(), ensure_ascii=False).encode('utf-8'))

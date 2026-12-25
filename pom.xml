@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.eagenerator</groupId>
   <artifactId>ea-generator</artifactId>
-  <version>0.6.0</version>
+  <version>0.7.0</version>
   <licenses>
     <license>
       <name>MIT License</name>
@@ -60,6 +60,14 @@
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.4.2</version>
+        <!-- Shade replaces the main artifact. Always recreate the thin JAR before
+             packaging again, notably after native-image tracing. -->
+        <configuration><forceCreation>true</forceCreation></configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <version>3.6.0</version>
         <executions>
@@ -110,4 +118,22 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- The tracing smoke suite must populate target/native-metadata before invoking this profile. -->
+    <profile>
+      <id>native</id>
+      <build><plugins><plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions><execution>
+          <id>native-image</id><phase>package</phase><goals><goal>exec</goal></goals>
+          <configuration>
+            <executable>python</executable>
+            <arguments><argument>tools/build_native.py</argument></arguments>
+          </configuration>
+        </execution></executions>
+      </plugin></plugins></build>
+    </profile>
+  </profiles>
 </project>
