@@ -6,7 +6,7 @@
 
 Turn source code or JSON into editable native Enterprise Architect projects. Build a shared UML model, present it in several diagrams, edit it incrementally, or let an Agent run the same workflow through MCP.
 
-[Latest release v0.6.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Model Intelligence v0.6.0](#model-intelligence-in-v060) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
+[Latest release v0.7.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.7.0) · [See the results](#see-the-results) · [Quick start](#quick-start) · [Model Intelligence v0.6.0](#model-intelligence-in-v060) · [Agent CLI and MCP](#agent-cli-and-mcp) · [简体中文](README.zh-CN.md)
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -38,7 +38,7 @@ project.generate(template="blank.eapx", output="system.eap")
 | Python | CPython AST | Class, component |
 | TypeScript / JavaScript | Trusted pinned Babel parser + Node.js | Class, component |
 
-Source analysis is syntax-only: unresolved imports/types are reported; no runtime call trace is inferred. The SDK wheel is backend-independent. Experimental Windows x64, Linux x64 and macOS ARM64 Native Images have passed no-JVM-on-PATH database and SDK CI tests. No stable native release is published. See the [actual verification matrix](docs/ea070-compatibility.md), [source examples and sync](docs/code-to-model.md), [Python SDK](docs/python-sdk.md) and [Native Image build](docs/native-build.md). The latest published release remains v0.6.0.
+Source analysis is syntax-only: unresolved imports/types are reported; no runtime call trace is inferred. The SDK wheel is backend-independent. Experimental Windows x64, Linux x64 and macOS ARM64 Native Images have passed no-JVM-on-PATH database and SDK CI tests. Native executables remain experimental. See the [actual verification matrix](docs/ea070-compatibility.md), [source examples and sync](docs/code-to-model.md), [Python SDK](docs/python-sdk.md) and [Native Image build](docs/native-build.md).
 
 **Self-analysis:** the local JAR benchmark generated the project's own 27 Java files into 87 shared elements, 68 relationships and 3 diagrams. See [raw measurements](docs/ea070-benchmark.json); client screenshots of this Java model remain pending.
 
@@ -85,7 +85,7 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 ## Quick start
 
-1. Install Java 17 or later and extract the [v0.6.0 binary ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.6.0/EA-Generator-0.6.0-bin.zip). Run the commands below from the extracted folder.
+1. Install Java 17 or later and extract the [v0.7.0 binary ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.7.0/EA-Generator-0.7.0-bin.zip). Run the commands below from the extracted folder.
 2. Validate the bundled dealership model. This step needs only Java.
 
    ```sh
@@ -101,7 +101,7 @@ The seven diagrams share three packages. EA 12.0.1209 opened all seven from the 
 
 4. Open `dealership.eap` in Enterprise Architect. The seven editable diagrams are under **Service Workflow**, **Domain Model**, and **Integration Architecture**. For a SQLite project, use a compatible `.qea` or `.qeax` template and a matching SQLite output extension.
 
-Building v0.6.0 from source? Run `mvn clean verify` with JDK 17 and Maven and use `target/ea-generator.jar` in the commands. The examples below require v0.6.0 where indicated. [Examples](examples) · [JSON Schema](src/main/resources/schema/ea-generator.schema.json) · [Model format](docs/model-format.md)
+Building v0.7.0 from source? Run `mvn clean verify` with JDK 17 and Maven and use `target/ea-generator.jar` in the commands. The examples below require v0.6.0 where indicated. [Examples](examples) · [JSON Schema](src/main/resources/schema/ea-generator.schema.json) · [Model format](docs/model-format.md)
 
 ## Model Intelligence in v0.6.0
 
@@ -195,4 +195,4 @@ The v0.6.0 shared model retained the same GUID, Chinese name and independent rec
 
 Generation uses a blank template that you supply. In v0.6.0, QEA/QEAX structural edits support the portable IR v2 subset and require explicit consent for deletions. Jet incremental writes remain unsupported. The [XMI profile](docs/model-intelligence.md#xmi) covers the structural subset; behavioral and unsupported native EA constructs require EA projects or raw snapshots. See the [v0.6.0 validation report](docs/ea060-compatibility.md) for operation-specific evidence and restrictions.
 
-Next steps include sequence fragments, activity exception handlers, specialized component interfaces and third-party XMI exchange. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+Next steps include sequence fragments, activity exception handlers, specialized component interfaces and third-party XMI exchange. [Technical details](docs/technical.md) · [Release notes](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.7.0) · [Third-party notices](THIRD-PARTY-NOTICES.txt)

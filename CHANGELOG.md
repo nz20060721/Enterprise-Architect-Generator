@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 — Code to Model (development)
+## 0.7.0 — Code to Model
 
 - Analyze Java, Python, TypeScript and JavaScript source syntax into IR v2 class and module/component views, with deterministic identities, relative source locations and unresolved-reference diagnostics. No analyzed code, plugins or build scripts are executed.
 - Add `analyze` and `sync` to CLI/MCP. Sync produces a conservative three-way preview from a prior source IR; reuses native IDs and layout, never authorizes deletion, and applies only through guarded QEA/QEAX update/rollback.

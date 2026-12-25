@@ -1,0 +1,158 @@
+name: Publish verified release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (vX.Y.Z)
+        required: true
+        type: string
+      source_sha:
+        description: Exact successfully tested PR head SHA
+        required: true
+        type: string
+      maven_run:
+        description: Successful Maven CI workflow run ID
+        required: true
+        type: string
+      native_run:
+        description: Successful Native Image workflow run ID
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      MAVEN_RUN: ${{ inputs.maven_run }}
+      NATIVE_RUN: ${{ inputs.native_run }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$MAVEN_RUN" =~ ^[0-9]+$ && "$NATIVE_RUN" =~ ^[0-9]+$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          # The release commit may add documentation or this publisher, never untested engine code.
+          while IFS= read -r path; do
+            case "$path" in
+              ''|README.md|README.zh-CN.md|CHANGELOG.md|docs/ea070-compatibility.md|.github/workflows/publish-release.yml) ;;
+              *) echo "Untested release change: $path" >&2; exit 1 ;;
+            esac
+          done < <(git diff --name-only "$SOURCE_SHA" "$GITHUB_SHA")
+          version="${TAG#v}"
+          grep -Fq "<version>$version</version>" pom.xml
+          grep -Fxq "version = $version" setup.cfg
+          for run in "$MAVEN_RUN" "$NATIVE_RUN"; do
+            if [[ "$run" == "$MAVEN_RUN" ]]; then workflow='Maven CI'; else workflow='Native Image (experimental)'; fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e \
+              --arg sha "$SOURCE_SHA" --arg workflow "$workflow" --arg repo "$GITHUB_REPOSITORY" \
+              '.head_sha == $sha and .name == $workflow and .conclusion == "success" and .head_repository.full_name == $repo' >/dev/null
+          done
+          # Never replace an existing release or tag.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists: $TAG" >&2; exit 1
+          fi
+          if git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
+            echo "Tag already exists: $TAG" >&2; exit 1
+          fi
+      - name: Download and check tested packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/ci-assets/maven"
+          out="$RUNNER_TEMP/release"
+          stage="$RUNNER_TEMP/ci-assets"
+          gh run download "$MAVEN_RUN" --repo "$GITHUB_REPOSITORY" --name ea-generator-jar-and-sdk --dir "$stage/maven"
+          (cd "$stage/maven" && sha256sum --check target/SHA256SUMS.txt)
+          cp "$stage/maven/target/ea-generator.jar" "$out/"
+          shopt -s nullglob
+          wheels=("$stage/maven/target/wheels/ea_generator-${TAG#v}-"*.whl)
+          [[ ${#wheels[@]} -eq 1 ]]
+          cp "${wheels[0]}" "$out/"
+          for platform in windows-x64 linux-x64 macos-arm64; do
+            mkdir -p "$stage/$platform"
+            gh run download "$NATIVE_RUN" --repo "$GITHUB_REPOSITORY" --name "ea-generator-$platform" --dir "$stage/$platform"
+            if [[ "$platform" == windows-x64 ]]; then extension=zip; else extension=tar.gz; fi
+            asset="ea-generator-$platform.$extension"
+            (cd "$stage/$platform" && sha256sum --check "$asset.sha256")
+            cp "$stage/$platform/$asset" "$out/"
+          done
+          cp LICENSE THIRD-PARTY-NOTICES.txt "$out/"
+          # Preserve the convenient Java ZIP, with tracked examples and notices only.
+          export RELEASE_OUT="$out"
+          python3 - <<'PY'
+          import os, subprocess, zipfile
+          from pathlib import Path
+          out = Path(os.environ['RELEASE_OUT'])
+          version = os.environ['TAG'][1:]
+          with zipfile.ZipFile(out / f'EA-Generator-{version}-bin.zip', 'w', zipfile.ZIP_DEFLATED) as bundle:
+              bundle.write(out / 'ea-generator.jar', 'ea-generator.jar')
+              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd'):
+                  bundle.write(name)
+              tracked = subprocess.check_output(['git','ls-files','-z','examples']).decode().split('\0')
+              for name in tracked:
+                  if name and Path(name).suffix.lower() in {'.json', '.py', '.ts', '.js', '.java'}:
+                      bundle.write(name)
+          PY
+          (cd "$out" && sha256sum -- * > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt)
+          ls -lh "$out"
+      - name: Create draft, upload verified assets and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/release"
+          notes="$RUNNER_TEMP/release-notes.md"
+          version="${TAG#v}"
+          python3 - "$version" "$notes" <<'PY'
+          import sys
+          from pathlib import Path
+          version, dest = sys.argv[1:]
+          lines = Path('CHANGELOG.md').read_text(encoding='utf-8').splitlines()
+          start = next(i for i, line in enumerate(lines) if line == f'## {version}' or line.startswith(f'## {version} ')) + 1
+          end = next((i for i in range(start, len(lines)) if lines[i].startswith('## ')), len(lines))
+          Path(dest).write_text('\n'.join(lines[start:end]).strip() + '\n\n', encoding='utf-8')
+          PY
+          cat >> "$notes" <<EOF
+          ### Download and verification
+          - Java binary ZIP or standalone JAR (Java 17+); Python wheel uses an installed native engine or explicit JAR fallback.
+          - Experimental standalone executables: Windows x64, Linux x64, macOS ARM64. Native source parsers still require their documented trusted runtimes; Java analysis needs the full JDK/JAR.
+          - All assets are covered by \`SHA256SUMS.txt\`. Native images are unsigned / not Apple-notarized. No EA template is distributed; use your own compatible legal blank template.
+          - Tested source commit: \`$SOURCE_SHA\`; release target: \`$GITHUB_SHA\` (only release documentation/workflow changes allowed).
+          - [Maven CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$MAVEN_RUN) · [Native Image CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN)
+          - [Compatibility evidence and limitations](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea070-compatibility.md). EA 12 optional PNG export remains unverified; Python-source class/component client checks passed on the stated builds.
+          EOF
+          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG — Code to Model" --notes-file "$notes" --draft
+          # Confirm exact names and sizes from GitHub before making the release public.
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > "$RUNNER_TEMP/release-assets.json"
+          export RELEASE_OUT="$out"
+          python3 - "$RUNNER_TEMP/release-assets.json" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          result = json.loads(Path(sys.argv[1]).read_text())
+          expected = {p.name: p.stat().st_size for p in Path(os.environ['RELEASE_OUT']).iterdir() if p.is_file()}
+          actual = {a['name']: a['size'] for a in result['assets']}
+          if not result['isDraft'] or actual != expected:
+              raise SystemExit(f'Release asset mismatch: {actual!r} != {expected!r}')
+          PY
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets

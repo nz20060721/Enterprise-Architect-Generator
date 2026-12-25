@@ -6,7 +6,7 @@
 
 构建共享 UML 模型，在多张图中展示并增量维护，也可以让 Agent 通过 MCP 跑完整流程。
 
-[最新发布 v0.6.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [v0.6.0 智能模型](#v060-智能模型) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
+[最新发布 v0.7.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.7.0) · [成果展示](#成果展示) · [快速开始](#快速开始) · [v0.6.0 智能模型](#v060-智能模型) · [Agent CLI 和 MCP](#agent-cli-和-mcp) · [English](README.md)
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
@@ -14,7 +14,7 @@
 
 </div>
 
-## v0.7.0 Code to Model（开发版）
+## v0.7.0 Code to Model
 
 静态分析源代码生成共享 IR v2 类图、模块/组件图，再使用自己的合法空白模板直接生成 `.eap`、`.qea`、`.qeax`，不执行被分析代码。
 
@@ -38,7 +38,7 @@ project.generate(template="blank.eapx", output="system.eap")
 | Python | CPython AST | 类图、组件图 |
 | TypeScript / JavaScript | 可信固定版本 Babel + Node.js | 类图、组件图 |
 
-无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。实验性 Windows x64、Linux x64 和 macOS ARM64 Native Image 已通过无 Java PATH 的数据库及 SDK CI 验证，未正式发布稳定版。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。最新正式发布仍为 v0.6.0。
+无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。实验性 Windows x64、Linux x64 和 macOS ARM64 Native Image 已通过无 Java PATH 的数据库及 SDK CI 验证，Native Image 仍为实验性版本。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。
 
 **真实客户端实测：** Python 源码生成的 EAP（EA 12.0.0.1209）、QEA 和 QEAX（EA 17.2.0.1721）均完成打开工程、激活类图和组件图、编辑中文名称及布局、保存重开验证。EA 12 的可选 PNG 导出调用曾阻塞，因此最终验收跳过该项。详见[实测记录](docs/ea070-compatibility.md#real-client-acceptance)。
 
@@ -83,7 +83,7 @@ project.generate(template="blank.eapx", output="system.eap")
 
 ## 快速开始
 
-1. 安装 Java 17 或更高版本，解压 [v0.6.0 可运行 ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.6.0/EA-Generator-0.6.0-bin.zip)，在解压目录运行下面的命令。
+1. 安装 Java 17 或更高版本，解压 [v0.7.0 可运行 ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.7.0/EA-Generator-0.7.0-bin.zip)，在解压目录运行下面的命令。
 2. 先校验内置的汽车经销服务模型。这一步只需要 Java。
 
    ```sh
@@ -99,7 +99,7 @@ project.generate(template="blank.eapx", output="system.eap")
 
 4. 用 Enterprise Architect 打开 `dealership.eap`，在 **Service Workflow**、**Domain Model** 和 **Integration Architecture** 三个包里就能找到并编辑七张图。生成 SQLite 工程时，换成兼容的 `.qea` 或 `.qeax` 空白模板，并使用对应的 SQLite 输出扩展名。
 
-从源码构建 v0.6.0 时，用 JDK 17 和 Maven 执行 `mvn clean verify`，并使用 `target/ea-generator.jar`。下方标注的新功能需要 v0.6.0。[示例](examples) · [JSON Schema](src/main/resources/schema/ea-generator.schema.json) · [模型格式](docs/model-format.md)
+从源码构建 v0.7.0 时，用 JDK 17 和 Maven 执行 `mvn clean verify`，并使用 `target/ea-generator.jar`。下方标注的新功能需要 v0.6.0。[示例](examples) · [JSON Schema](src/main/resources/schema/ea-generator.schema.json) · [模型格式](docs/model-format.md)
 
 ## v0.6.0 智能模型
 
@@ -193,4 +193,4 @@ v0.6.0 的共享模型在三种客户端与格式组合中重开后，保留了�
 
 生成工程需要自行准备空白模板。v0.6.0 支持 QEA/QEAX 的 IR v2 子集结构编辑，删除操作需要明确许可。已有 Jet 工程增量写入仍未支持。[XMI 约定](docs/model-intelligence.md#xmi)覆盖结构子集。行为图及超出此子集的 EA 原生结构需要使用 EA 工程或原始快照。[v0.6.0 兼容性测试报告](docs/ea060-compatibility.md)记录操作级证据和限制。
 
-后续计划包括时序组合片段、活动图异常处理、组件专用接口以及第三方 XMI 互换验证。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.6.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+后续计划包括时序组合片段、活动图异常处理、组件专用接口以及第三方 XMI 互换验证。[技术细节](docs/technical.zh-CN.md) · [发布说明](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.7.0) · [第三方授权](THIRD-PARTY-NOTICES.txt)
