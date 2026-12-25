@@ -16,8 +16,11 @@ def main():
     if not native_image:
         raise SystemExit('GraalVM Native Image is not installed or not on PATH.')
     subprocess.run([native_image, '--version'], check=True)
+    # Resource reachability is declared in the packaged META-INF/native-image
+    # resource-config.json. In particular, do not pass shell regex metacharacters
+    # through the Windows native-image.CMD launcher.
     subprocess.run([native_image, '--no-fallback', '-H:ConfigurationFileDirectories=' + str(METADATA),
-                    '-H:IncludeResources=schema/.*|source/.*', '-jar', str(TARGET / 'ea-generator.jar'),
+                    '-jar', str(TARGET / 'ea-generator.jar'),
                     '-o', str(TARGET / 'ea-gen')], cwd=str(ROOT), check=True)
 
 
