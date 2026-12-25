@@ -38,7 +38,7 @@ project.generate(template="blank.eapx", output="system.eap")
 | Python | CPython AST | Class, component |
 | TypeScript / JavaScript | Trusted pinned Babel parser + Node.js | Class, component |
 
-Source analysis is syntax-only: unresolved imports/types are reported; no runtime call trace is inferred. The SDK wheel is backend-independent. Native builds for Windows x64, Linux x64 and Apple Silicon are **experimental**, not a released or verified no-JVM binary. See the [actual verification matrix](docs/ea070-compatibility.md), [source examples and sync](docs/code-to-model.md), [Python SDK](docs/python-sdk.md) and [Native Image build](docs/native-build.md). The latest published release remains v0.6.0.
+Source analysis is syntax-only: unresolved imports/types are reported; no runtime call trace is inferred. The SDK wheel is backend-independent. Experimental Windows x64 and Linux x64 Native Images have passed no-JVM-on-PATH database and SDK CI tests; Apple Silicon verification is still pending. No stable native release is published. See the [actual verification matrix](docs/ea070-compatibility.md), [source examples and sync](docs/code-to-model.md), [Python SDK](docs/python-sdk.md) and [Native Image build](docs/native-build.md). The latest published release remains v0.6.0.
 
 **Self-analysis:** the local JAR benchmark generated the project's own 27 Java files into 87 shared elements, 68 relationships and 3 diagrams. See [raw measurements](docs/ea070-benchmark.json); the new source-generated client screenshots are pending real-client validation.
 

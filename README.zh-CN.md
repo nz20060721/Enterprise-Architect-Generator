@@ -38,7 +38,7 @@ project.generate(template="blank.eapx", output="system.eap")
 | Python | CPython AST | 类图、组件图 |
 | TypeScript / JavaScript | 可信固定版本 Babel + Node.js | 类图、组件图 |
 
-无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。Windows x64、Linux x64、Apple Silicon 的 Native Image 构建仍为实验性目标，不能视为已验证或正式发布。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。最新正式发布仍为 v0.6.0。
+无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。实验性 Windows x64、Linux x64 Native Image 已通过无 Java PATH 的数据库及 SDK CI 验证，Apple Silicon 尚待验证，未正式发布稳定版。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。最新正式发布仍为 v0.6.0。
 
 ## 成果展示
 

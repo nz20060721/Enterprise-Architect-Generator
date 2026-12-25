@@ -2,7 +2,7 @@
 
 The target is a standalone per-platform executable retaining the existing database and CLI methods. This is **not** a promise that a native binary is available yet. Check [actual evidence](ea070-compatibility.md). The normal Java 17+ shaded JAR remains supported. Java source analysis needs a full JDK/JAR; Python and TypeScript/JavaScript analysis use external trusted parser runtimes, not JVM execution.
 
-The [native CI workflow](../.github/workflows/native.yml) uses standard public-repository runners `windows-2025` (x64), `ubuntu-24.04` (x64), `macos-15` (ARM64) and GraalVM Community JDK 25.0.1. Windows needs the MSVC C/C++ tools; Linux needs the compiler/zlib development tools; macOS needs the Xcode command-line tools. No paid or cross-compilation runners are requested. See [GraalVM setup](https://github.com/graalvm/setup-graalvm) and [runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+The [native CI workflow](../.github/workflows/native.yml) uses standard public-repository runners `windows-2025` (x64), `ubuntu-24.04` (x64), `macos-26` (ARM64) and GraalVM Community JDK 25.0.1. The macOS label was changed from `macos-15` after the standard runners remained queued. Windows needs the MSVC C/C++ tools; Linux needs the compiler/zlib development tools; macOS needs the Xcode command-line tools. No paid or cross-compilation runners are requested. See [GraalVM setup](https://github.com/graalvm/setup-graalvm) and [runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
 With the GraalVM distribution (including `native-image` and tracing agent), Maven, Python and configured Babel installed outside the analyzed source scope:
 
