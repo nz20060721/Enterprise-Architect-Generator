@@ -38,7 +38,9 @@ project.generate(template="blank.eapx", output="system.eap")
 | Python | CPython AST | 类图、组件图 |
 | TypeScript / JavaScript | 可信固定版本 Babel + Node.js | 类图、组件图 |
 
-无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。实验性 Windows x64、Linux x64 Native Image 已通过无 Java PATH 的数据库及 SDK CI 验证，Apple Silicon 尚待验证，未正式发布稳定版。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。最新正式发布仍为 v0.6.0。
+无法静态确定的类型、导入和动态调用不虚构关系。SDK 优先调用已安装的 Native Image 程序，JAR 回退明确需要 JVM。实验性 Windows x64、Linux x64 和 macOS ARM64 Native Image 已通过无 Java PATH 的数据库及 SDK CI 验证，未正式发布稳定版。详见[实际验证矩阵](docs/ea070-compatibility.md)、[源码分析与增量同步](docs/code-to-model.md)、[Python SDK](docs/python-sdk.md)、[Native Image 构建](docs/native-build.md)。最新正式发布仍为 v0.6.0。
+
+**真实客户端实测：** Python 源码生成的 EAP（EA 12.0.0.1209）、QEA 和 QEAX（EA 17.2.0.1721）均完成打开工程、激活类图和组件图、编辑中文名称及布局、保存重开验证。EA 12 的可选 PNG 导出调用曾阻塞，因此最终验收跳过该项。详见[实测记录](docs/ea070-compatibility.md#real-client-acceptance)。
 
 ## 成果展示
 

@@ -6,6 +6,7 @@
 - Add `analyze` and `sync` to CLI/MCP. Sync produces a conservative three-way preview from a prior source IR; reuses native IDs and layout, never authorizes deletion, and applies only through guarded QEA/QEAX update/rollback.
 - Add the typed, pure-Python SDK: native executable discovery, explicit JAR fallback, model generation, reading, diff, safe update and rollback. The wheel contains no executable and downloads nothing.
 - Add an experimental GraalVM Native Image build profile, tracing and runtime smoke tests, and standard Windows x64, Linux x64 and macOS ARM64 CI jobs. Native support is not claimed until the matching build and no-JVM tests pass; Java analysis requires the JDK/JAR backend.
+- Verify experimental native runtime/SDK on all three target platforms and Python-source EAP/QEA/QEAX open, diagram activation, Unicode/layout edit and reopen in EA 12/17; EA 12 optional native PNG export remains unverified.
 - Preserve the seven UML diagrams and all existing IR formats. See [Code to Model](docs/code-to-model.md), [SDK](docs/python-sdk.md), [Native build](docs/native-build.md) and [verification](docs/ea070-compatibility.md) for scope and evidence.
 
 ## 0.6.0
