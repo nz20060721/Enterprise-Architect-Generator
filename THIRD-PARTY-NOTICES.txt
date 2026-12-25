@@ -34,3 +34,17 @@ SQLite JDBC 3.55.0.0
 
 The application license is in META-INF/EA-GENERATOR-LICENSE. The full notices
 and license texts listed above are readable by opening the JAR as a ZIP archive.
+
+Source analysis runtime dependencies (installed separately; not bundled in the JAR or wheel):
+  JDK javac compiler tree API (OpenJDK GPL-2.0 with Classpath Exception; Oracle JDK distribution under its applicable license)
+  https://openjdk.org/legal/gplv2+ce.html
+  CPython standard library ast (Python Software Foundation License)
+  https://docs.python.org/3/license.html
+  Node.js (MIT and its included third-party licenses)
+  https://github.com/nodejs/node/blob/main/LICENSE
+  @babel/parser 7.29.11 (MIT)
+  https://github.com/babel/babel/blob/main/LICENSE
+
+Experimental Native Image builds use GraalVM Community and its included runtime
+components under the licenses and notices of the selected distribution. The
+platform archive must include the relevant JAR and GraalVM license notices.

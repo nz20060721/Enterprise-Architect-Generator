@@ -19,9 +19,11 @@ import static io.eagenerator.CliFailure.Code.*;
 
 public final class Main {
     private static final int API_VERSION = 1;
-    static final String VERSION = "0.6.0";
+    static final String VERSION = "0.7.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
+            java -jar ea-generator.jar analyze SOURCE --language java|python|typescript|javascript [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] [--json]
+            java -jar ea-generator.jar sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run [--exclude GLOB] [--max-files N] [--json]
             java -jar ea-generator.jar validate MODEL.json [--json]
             java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--layout-from PREVIOUS] [--json]
             java -jar ea-generator.jar generate MODEL.json BASE PROJECT [--json]
@@ -66,6 +68,7 @@ public final class Main {
             if (command == null) throw usage("A command is required.");
             Outcome outcome = switch (command) {
                 case "capabilities" -> capabilities(words);
+                case "analyze", "sync" -> source(words, command.equals("sync"));
                 case "validate" -> validate(singlePath(words, command));
                 case "generate" -> generate(words);
                 case "inspect" -> inspect(singlePath(words, command));
@@ -110,6 +113,52 @@ public final class Main {
                         + (UmlModel.PROJECT.equals(parsed.model().kind())
                            ? parsed.model().model() + " (" + parsed.model().diagrams().size() + " diagrams)"
                            : parsed.model().diagrams().get(0).diagram()));
+    }
+
+    private static Outcome source(List<String> words, boolean sync) throws IOException {
+        if (words.isEmpty() || words.get(0).startsWith("--")) throw usage("Source path required.");
+        Path input = Path.of(words.get(0));
+        Map<String, String> values = new LinkedHashMap<>();
+        List<String> exclude = new ArrayList<>();
+        boolean dryRun = false;
+        for (int i = 1; i < words.size(); i++) {
+            String flag = words.get(i);
+            if (sync && flag.equals("--dry-run")) {
+                if (dryRun) throw usage("Duplicate --dry-run.");
+                dryRun = true; continue;
+            }
+            if (!List.of("--language", "--project-id", "--exclude", "--max-files").contains(flag)
+                    && !(sync ? List.of("--baseline", "--project").contains(flag) : flag.equals("--output"))) throw usage("Unknown source option: " + flag);
+            if (++i >= words.size() || words.get(i).startsWith("--")) throw usage("Missing value for " + flag);
+            if (flag.equals("--exclude")) exclude.add(words.get(i));
+            else if (values.putIfAbsent(flag, words.get(i)) != null) throw usage("Duplicate " + flag);
+        }
+        if (!values.containsKey("--language")) throw usage("--language is required.");
+        int maximum;
+        try { maximum = Integer.parseInt(values.getOrDefault("--max-files", Integer.toString(SourceAnalyzer.MAX_FILES))); }
+        catch (NumberFormatException e) { throw usage("--max-files requires an integer."); }
+        SharedModel baseline = null;
+        String namespace = values.get("--project-id");
+        if (sync) {
+            if (!dryRun || !values.containsKey("--baseline") || !values.containsKey("--project")) throw usage("sync requires --dry-run, --baseline and --project.");
+            baseline = ModelInput.read(Path.of(values.get("--baseline"))).model().shared();
+            if (baseline == null) throw usage("Baseline must be the previous source IR v2 model.");
+            if (namespace != null && !namespace.equals(baseline.projectId())) throw usage("--project-id must equal baseline projectId.");
+            namespace = baseline.projectId();
+        }
+        var result = SourceAnalyzer.analyze(input, new SourceAnalyzer.Options(values.get("--language"), namespace, exclude, maximum));
+        if (sync) {
+            var preview = SourceSync.preview(Path.of(values.get("--project")), baseline, result.model());
+            preview.set("analysis", ModelInput.JSON.valueToTree(result));
+            return structured(preview);
+        }
+        if (values.containsKey("--output")) {
+            Path output = Path.of(values.get("--output"));
+            try (var writer = Files.newOutputStream(output, java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)) {
+                ModelInput.JSON.writerWithDefaultPrettyPrinter().writeValue(writer, result.model());
+            } catch (java.nio.file.FileAlreadyExistsException e) { throw new CliFailure(OUTPUT_EXISTS, "Model output already exists."); }
+        }
+        return structured(result);
     }
 
     private static Outcome generate(List<String> words) throws IOException {
@@ -231,14 +280,15 @@ public final class Main {
         }
         if (!words.isEmpty()) throw usage("Unknown capabilities arguments.");
         var formats = Arrays.stream(Format.values()).map(format -> {
-            var verifiedClientVersions = switch (format) {
+            var verifiedClientVersions = SourceAnalyzer.nativeRuntime() ? List.<String>of() : switch (format) {
                 case EAP -> List.of("12.0.1209");
                 case QEA, QEAX -> List.of("17.2.0.1721");
             };
             return Map.of("format", format.id(), "backend", format.backend, "templateRequired", true,
                     "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
                     "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions,
-                    "operationEvidence", Map.of("sevenDiagramGeneration", "Verified", "sharedModelEdit", "Verified",
+                    "clientEvidenceScope", "Historical v0.6.0 JAR evidence; source-generated client open/edit/reopen in v0.7.0 unverified.",
+                    "operationEvidence", SourceAnalyzer.nativeRuntime() ? Map.of("all", "Unverified") : Map.of("sevenDiagramGeneration", "Verified", "sharedModelEdit", "Verified",
                             "sharedNameMemberAndRectangleUpdate", format == Format.EAP ? "Unsupported" : "Verified",
                             "otherStructuralUpdateAndRollback", format == Format.EAP ? "Unsupported" : "Database-tested",
                             "otherClientBuilds", "Unverified"));
@@ -252,7 +302,9 @@ public final class Main {
         return new Outcome(Map.ofEntries(Map.entry("version", version), Map.entry("irVersion", 2),
                 Map.entry("irVersions", List.of(1, 2)), Map.entry("json", true),
                 Map.entry("commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
-                        "xmi-import", "xmi-export", "mcp", "query", "check")),
+                        "xmi-import", "xmi-export", "mcp", "query", "check", "analyze", "sync")),
+                Map.entry("runtime", Map.of("kind", SourceAnalyzer.nativeRuntime() ? "native-image" : "jvm", "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"))),
+                Map.entry("sourceAnalysis", SourceAnalyzer.capabilities()),
                 Map.entry("formats", formats), Map.entry("exitCodes", errorCodes), Map.entry("schemaCommand", "capabilities --schema"),
                 Map.entry("diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList()),
                 Map.entry("multiDiagram", true), Map.entry("structuralUpdate", Map.of("formats", List.of("qea", "qeax"), "patchVersion", 2)),

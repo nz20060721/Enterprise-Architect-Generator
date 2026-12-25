@@ -1,0 +1,99 @@
+{
+  "environment": {
+    "os": "Windows",
+    "release": "10",
+    "arch": "AMD64",
+    "logicalCpuCount": 32,
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "python": "3.7.4",
+    "memoryBytes": 16334778368,
+    "javaVersion": "java version \"17.0.6\" 2023-01-17 LTS"
+  },
+  "input": "src/main/java",
+  "backend": "JAR, fresh process per command",
+  "template": "user-supplied or synthetic SQLite",
+  "sampling": "20ms process-tree RSS, may miss transient peaks; null if psutil unavailable",
+  "runs": [
+    {
+      "run": 1,
+      "files": 27,
+      "bytes": 328443,
+      "elements": 87,
+      "relationships": 68,
+      "diagrams": 3,
+      "diagnostics": 695,
+      "analyze": {
+        "wallSeconds": 1.098,
+        "sampledPeakRssBytes": 212889600
+      },
+      "generate": {
+        "wallSeconds": 0.908,
+        "sampledPeakRssBytes": 131629056
+      },
+      "query": {
+        "wallSeconds": 0.82,
+        "sampledPeakRssBytes": 138076160
+      },
+      "capabilities": {
+        "wallSeconds": 0.288,
+        "sampledPeakRssBytes": 67604480
+      }
+    },
+    {
+      "run": 2,
+      "files": 27,
+      "bytes": 328443,
+      "elements": 87,
+      "relationships": 68,
+      "diagrams": 3,
+      "diagnostics": 695,
+      "analyze": {
+        "wallSeconds": 1.101,
+        "sampledPeakRssBytes": 198017024
+      },
+      "generate": {
+        "wallSeconds": 0.908,
+        "sampledPeakRssBytes": 134782976
+      },
+      "query": {
+        "wallSeconds": 0.853,
+        "sampledPeakRssBytes": 139694080
+      },
+      "capabilities": {
+        "wallSeconds": 0.285,
+        "sampledPeakRssBytes": 67637248
+      }
+    },
+    {
+      "run": 3,
+      "files": 27,
+      "bytes": 328443,
+      "elements": 87,
+      "relationships": 68,
+      "diagrams": 3,
+      "diagnostics": 695,
+      "analyze": {
+        "wallSeconds": 1.133,
+        "sampledPeakRssBytes": 209518592
+      },
+      "generate": {
+        "wallSeconds": 0.952,
+        "sampledPeakRssBytes": 139751424
+      },
+      "query": {
+        "wallSeconds": 0.871,
+        "sampledPeakRssBytes": 137117696
+      },
+      "capabilities": {
+        "wallSeconds": 0.287,
+        "sampledPeakRssBytes": 67739648
+      }
+    }
+  ],
+  "medianWallSeconds": {
+    "analyze": 1.101,
+    "generate": 0.908,
+    "query": 0.853,
+    "capabilities": 0.287
+  }
+}

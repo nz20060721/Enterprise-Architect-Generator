@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EA Generator UML project model",
-  "description": "IR v2 defines shared elements and diagram occurrences; IR v1 and legacy use case JSON remain supported. Run validate for cross-reference, semantic and coordinate checks.",
+  "description": "IR v2 defines shared elements and diagram occurrences, including models emitted by the v0.7.0 analyze command. Source diagnostics and symbol locations belong to the separate analysis response; the model itself remains valid IR v2. IR v1 and legacy use case JSON remain supported. Run validate for cross-reference, semantic and coordinate checks.",
   "oneOf": [{"$ref": "#/$defs/ir"}, {"$ref": "#/$defs/project"}, {"$ref": "#/$defs/legacy"}, {"$ref": "#/$defs/sharedProject"}],
   "$defs": {
     "ir": {

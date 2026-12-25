@@ -14,6 +14,8 @@ Use absolute paths for the JAR and workspace in the client configuration. Tool a
 | --- | --- |
 | `ea_capabilities` | Empty object |
 | `ea_validate` | `model` |
+| `ea_analyze` | `source`, `language`, optional `projectId`, optional `output` (new IR JSON file) |
+| `ea_sync` | `source`, `language`, `baseline` (previous source IR), `project` (QEA/QEAX); preview only |
 | `ea_generate` | `model`, `template`, `output`, and optional `layoutFrom` to read previously saved node positions and sizes |
 | `ea_inspect`, `ea_export`, `ea_query`, `ea_check` | `project` |
 | `ea_diff` | `before`, `after` |
@@ -25,3 +27,5 @@ Use absolute paths for the JAR and workspace in the client configuration. Tool a
 Responses contain the JSON CLI envelope in a text content item. Paths that leave the workspace through traversal or symlinks are rejected. Use update tools with the same backup and revision rules as the [CLI](agent-cli.md#transactional-update).
 
 `ea_query` reads the IR v2 graph and revision; `ea_check` reports portable graph and approximate layout quality. The existing diff, update and rollback tools accept v2 structural patches. [Model Intelligence](model-intelligence.md)
+
+The source tools never execute project code, build scripts, imports or plugins. Source paths must remain inside the workspace; analyzer recursion rejects symlinks and enforces limits. `ea_sync` requires a prior source IR and emits a revision-bound preview, not a write. Save its `result.patch` and use `ea_update` with a new backup only after review. Configure trusted parser runtimes in the MCP process environment, as documented in [Code to Model](code-to-model.md).

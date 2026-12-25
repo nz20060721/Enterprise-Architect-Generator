@@ -137,3 +137,7 @@ Save each receipt. The backup path must be new. The revision and expected old va
 ## XMI and MCP
 
 `xmi-import INPUT.xmi` prints portable IR. Use `xmi-export MODEL.json OUTPUT.xmi` or `xmi-export PROJECT OUTPUT.xmi` for the supported [structural XMI subset](model-format.md#xmi-profile). See [MCP](mcp.md) for workspace and tool configuration.
+
+## Code to Model (v0.7.0)
+
+`analyze SOURCE --language java|python|typescript|javascript [--output NEW.json] --json` returns IR v2, source symbols and diagnostics. `sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run --json` returns a guarded QEA/QEAX patch preview and never writes the project. See [source analyzer, runtime dependencies, scope and conflict rules](code-to-model.md). Use existing `update` and `rollback` for actual writes. `capabilities.sourceAnalysis` and `runtime` describe backend availability; native builds remain experimental.

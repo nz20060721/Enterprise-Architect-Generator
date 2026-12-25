@@ -23,3 +23,9 @@ All seven diagram kinds accept optional `layout` properties. Specify `x` and `y`
 - [Automatic layout example](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/layout-comparison.json)
 - [Partially pinned example](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/layout-pinned.json)
 - [UML JSON Schema](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/src/main/resources/schema/ea-generator.schema.json)
+
+## v0.7.0 (development)
+
+- Source analysis: `analyze SOURCE --language java|python|typescript|javascript --output NEW.json --json` yields IR v2 class and component views; source graphs are syntax-only, with unresolved diagnostics.
+- Safe source sync: `sync SOURCE --language LANGUAGE --baseline OLD.json --project SYSTEM.qea --dry-run --json`; use existing update/rollback after review. No automatic deletion.
+- [Code to Model](docs/code-to-model.md), [Python SDK](docs/python-sdk.md), [Native Image](docs/native-build.md), [verification](docs/ea070-compatibility.md).

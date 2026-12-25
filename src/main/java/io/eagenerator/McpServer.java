@@ -25,7 +25,7 @@ final class McpServer {
     private static final String PROTOCOL = "2025-06-18";
     private static final Set<String> PROTOCOLS = Set.of("2024-11-05", "2025-03-26", PROTOCOL, "2025-11-25");
 
-    private enum Mode { INPUT, OUTPUT, OPTIONAL_INPUT, OPTIONAL_OUTPUT }
+    private enum Mode { INPUT, OUTPUT, OPTIONAL_INPUT, OPTIONAL_OUTPUT, VALUE, OPTIONAL_VALUE, OPTIONAL_FILE }
 
     private record Argument(String name, Mode mode) {}
 
@@ -37,9 +37,13 @@ final class McpServer {
             var properties = schema.putObject("properties");
             var required = schema.putArray("required");
             for (Argument argument : arguments) {
-                properties.putObject(argument.name()).put("type", "string")
-                        .put("description", "A " + argument.name() + " path inside the configured workspace.");
-                if (argument.mode() == Mode.INPUT || argument.mode() == Mode.OUTPUT) required.add(argument.name());
+                boolean value = argument.mode() == Mode.VALUE || argument.mode() == Mode.OPTIONAL_VALUE;
+                var property = properties.putObject(argument.name()).put("type", "string")
+                        .put("description", value ? "Source analysis " + argument.name() : "A " + argument.name() + " path inside the configured workspace.");
+                if (argument.name().equals("language")) {
+                    var choices = property.putArray("enum"); SourceAnalyzer.LANGUAGES.forEach(choices::add);
+                }
+                if (argument.mode() == Mode.INPUT || argument.mode() == Mode.OUTPUT || argument.mode() == Mode.VALUE) required.add(argument.name());
             }
             return schema;
         }
@@ -53,6 +57,10 @@ final class McpServer {
 
     private static final List<Tool> TOOLS = List.of(
             tool("capabilities", "Discover supported formats, commands and diagram kinds."),
+            tool("analyze", "Statically parse source text into IR v2; no project code is executed. Optionally save a new model file.", in("source"),
+                    new Argument("language", Mode.VALUE), new Argument("projectId", Mode.OPTIONAL_VALUE), new Argument("output", Mode.OPTIONAL_FILE)),
+            tool("sync", "Preview a QEA/QEAX source sync using the previous source IR. Review the returned revision-bound patch before using ea_update.",
+                    in("source"), new Argument("language", Mode.VALUE), in("baseline"), in("project")),
             tool("validate", "Validate a JSON model and return its canonical form.", in("model")),
             tool("generate", "Generate an EA project from a JSON model and a blank template, optionally reusing node positions and sizes from layoutFrom.",
                     in("model"), in("template"), out("output"), new Argument("layoutFrom", Mode.OPTIONAL_INPUT)),
@@ -158,7 +166,7 @@ final class McpServer {
                     command.add("--dry-run");
                     continue;
                 }
-                if (arg.mode() == Mode.OPTIONAL_INPUT && value.isMissingNode()) continue;
+                if ((arg.mode() == Mode.OPTIONAL_INPUT || arg.mode() == Mode.OPTIONAL_VALUE || arg.mode() == Mode.OPTIONAL_FILE) && value.isMissingNode()) continue;
                 if (!value.isTextual() || value.asText().isBlank()) {
                     throw new IllegalArgumentException(arg.name() + " must be a nonempty path.");
                 }
@@ -166,8 +174,13 @@ final class McpServer {
                 if ("generate".equals(tool.command()) && !"model".equals(arg.name())) {
                     command.add("layoutFrom".equals(arg.name()) ? "--layout-from" : "--" + arg.name());
                 }
-                command.add(resolve(value.asText(), arg.mode()).toString());
+                if (List.of("analyze", "sync").contains(tool.command()) && !arg.name().equals("source")) {
+                    command.add(arg.name().equals("projectId") ? "--project-id" : "--" + arg.name());
+                }
+                if (arg.mode() == Mode.VALUE || arg.mode() == Mode.OPTIONAL_VALUE) command.add(value.asText());
+                else command.add(resolve(value.asText(), arg.mode()).toString());
             }
+            if (tool.command().equals("sync")) command.add("--dry-run");
             var bytes = new ByteArrayOutputStream();
             var output = new PrintStream(bytes, true, StandardCharsets.UTF_8);
             int exit = Main.run(command.toArray(String[]::new), output, output);

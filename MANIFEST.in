@@ -1,0 +1,2 @@
+include LICENSE THIRD-PARTY-NOTICES.txt
+include docs/python-sdk.md

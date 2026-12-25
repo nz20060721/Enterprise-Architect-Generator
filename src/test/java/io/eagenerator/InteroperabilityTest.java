@@ -221,7 +221,7 @@ final class InteroperabilityTest {
         var lines = output.toString(StandardCharsets.UTF_8).lines().toList();
         assertEquals(7, lines.size());
         assertEquals("2025-06-18", JSON.readTree(lines.get(0)).at("/result/protocolVersion").asText());
-        assertEquals(12, JSON.readTree(lines.get(1)).at("/result/tools").size());
+        assertEquals(14, JSON.readTree(lines.get(1)).at("/result/tools").size());
         assertFalse(JSON.readTree(lines.get(2)).at("/result/isError").asBoolean());
         var exported = JSON.readTree(JSON.readTree(lines.get(3)).at("/result/content/0/text").asText());
         assertEquals(4, exported.at("/result/snapshot/tables/t_diagram/rows").size());
