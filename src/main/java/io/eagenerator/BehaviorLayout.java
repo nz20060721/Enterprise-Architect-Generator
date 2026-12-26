@@ -88,6 +88,20 @@ final class BehaviorLayout {
         var result = new LinkedHashMap<String, Bounds>();
         var lanes = new HashMap<String, Integer>();
         var rank = activityRanks(d);
+        if (d.elements().stream().noneMatch(e -> "partition".equals(e.kind()))) {
+            var levels = new java.util.TreeMap<Integer, List<Element>>();
+            for (Element e : d.elements()) levels.computeIfAbsent(rank.get(e.id()), k -> new ArrayList<>()).add(e);
+            int columns = levels.values().stream().mapToInt(List::size).max().orElse(1);
+            for (var level : levels.entrySet()) {
+                var group = level.getValue();
+                for (int i = 0; i < group.size(); i++) {
+                    var element = group.get(i);
+                    int x = 45 + (columns - group.size()) * 141 + i * 282;
+                    result.put(element.id(), activityNode(element, x, 75 + level.getKey() * 124));
+                }
+            }
+            return result;
+        }
         var occupancy = new HashMap<Integer, Map<String, Integer>>();
         Map<String, Integer> rows = new HashMap<>();
         for (int level : new java.util.TreeSet<>(rank.values())) {
@@ -116,15 +130,18 @@ final class BehaviorLayout {
             if ("partition".equals(e.kind())) continue;
             int x = lanes.getOrDefault(e.lane(), left);
             int y = 75 + rows.get(e.id()) * 104;
-            Bounds b = switch (e.kind()) {
-                case "initial", "final" -> new Bounds(x + 119, y + 18, 24, 24);
-                case "fork", "join" -> new Bounds(x + 71, y + 22, 120, 8);
-                case "decision", "merge" -> new Bounds(x + 104, y + 10, 54, 48);
-                default -> new Bounds(x + 48, y, 166, 62);
-            };
-            result.put(e.id(), b);
+            result.put(e.id(), activityNode(e, x, y));
         }
         return result;
+    }
+
+    private static Bounds activityNode(Element element, int x, int y) {
+        return switch (element.kind()) {
+            case "initial", "final" -> new Bounds(x + 119, y + 18, 24, 24);
+            case "fork", "join" -> new Bounds(x + 71, y + 22, 120, 8);
+            case "decision", "merge" -> new Bounds(x + 104, y + 10, 54, 48);
+            default -> new Bounds(x + 48, y, 166, 62);
+        };
     }
 
     private static Map<String, Integer> activityRanks(Diagram d) {

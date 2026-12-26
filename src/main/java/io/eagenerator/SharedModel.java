@@ -98,7 +98,7 @@ record SharedModel(int irVersion, String kind, String model, String projectId,
             ModelInput.requireName(d.name, "/elements/name");
             if (d.kind == null || kinds(d.kind).isEmpty()) fail("/elements/kind", "Unknown element kind.");
             if ((d.attributes != null || d.operations != null || d.isAbstract != null)
-                    && !Set.of(CLASS, INTERFACE).contains(d.kind)) fail("/elements", "Class members and abstraction require a classifier.");
+                    && !Set.of(CLASS, INTERFACE, "enumeration", "record").contains(d.kind)) fail("/elements", "Class members and abstraction require a classifier.");
             if (d.isAbstract != null && !CLASS.equals(d.kind)) fail("/elements/isAbstract", "Only a class can declare isAbstract.");
             if (d.attributes != null) for (Member a : required(d.attributes, "/elements/attributes")) member(unique, a);
             if (d.operations != null) for (Method m : required(d.operations, "/elements/operations")) {

@@ -28,7 +28,7 @@ record UmlModel(int irVersion, String kind, String model, List<Diagram> diagrams
 
     enum DiagramKind {
         USE_CASE_DIAGRAM("use-case", "Use Case", Set.of(ACTOR, USE_CASE, "boundary"), Set.of("association", "include", "extend", "generalization")),
-        CLASS_DIAGRAM("class", "Logical", Set.of(CLASS, INTERFACE), Set.of("association", "generalization", "aggregation", "composition", "dependency", "realization")),
+        CLASS_DIAGRAM("class", "Logical", Set.of(CLASS, INTERFACE, "enumeration", "record"), Set.of("association", "generalization", "aggregation", "composition", "dependency", "realization")),
         COMPONENT_DIAGRAM("component", "Component", Set.of(COMPONENT, INTERFACE, "port"), Set.of("dependency", "realization")),
         SEQUENCE_DIAGRAM("sequence", "Sequence", Set.of("lifeline", ACTOR), Set.of("message", "asyncMessage", "reply")),
         ACTIVITY_DIAGRAM("activity", "Activity", Set.of("action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object"),

@@ -2,6 +2,8 @@
   "resources": {
     "includes": [
       {"pattern": "^schema/ea-generator\\.schema\\.json$"},
+      {"pattern": "^source/compose\\.py$"},
+      {"pattern": "^source/tree_ast\\.py$"},
       {"pattern": "^source/python_ast\\.py$"},
       {"pattern": "^source/babel_ast\\.cjs$"}
     ]

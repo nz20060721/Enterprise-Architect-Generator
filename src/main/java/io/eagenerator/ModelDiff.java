@@ -75,7 +75,7 @@ final class ModelDiff {
             change.set("before", a);
             change.set("after", b);
         }
-        if (left.snapshot != null && "sqlite".equals(left.snapshot.format()) && !changes.isEmpty()) {
+        if (left.snapshot != null && !changes.isEmpty()) {
             result.set("patch", JSON.valueToTree(new StructuralUpdate.Patch(2, left.snapshot.revision(), next, false)));
         }
         return result.put("equal", changes.isEmpty());

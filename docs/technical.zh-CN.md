@@ -2,6 +2,10 @@
 
 [项目首页](../README.zh-CN.md) · [English](technical.md)
 
+## 源码建模与验证
+
+当前源码支持 Jet 4 的 IR v2 副本校验、原子替换和回滚。另有 Windows 原生 Java 分析、EA 12 PNG 导出、EA 17 自分析和 Eclipse UML2 互换实测。详见[验证记录](ea070-compatibility.md)。
+
 ## v0.6.0 智能模型
 
 IR v2 每个定义对应一个原生图元，支持嵌套包及独立图元引用。结构增量编辑使用与生成相同的映射，并在 SQLite 写事务内比较完整快照。详见[架构、迁移与限制](model-intelligence.md)和[真实客户端验证](ea060-compatibility.md)。

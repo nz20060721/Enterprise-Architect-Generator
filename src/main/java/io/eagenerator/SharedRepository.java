@@ -123,7 +123,8 @@ final class SharedRepository {
         return snapshot.rows("t_package").stream().anyMatch(row -> num(row, "parent_id") != 0
                 && !roots.contains(num(row, "parent_id")))
                 || snapshot.rows("t_object").stream().anyMatch(row -> !"Package".equals(str(row, "object_type"))
-                && (!seen.contains(num(row, "object_id")) || RepositoryModel.truth(row.path("abstract"))
+                && ("Enumeration".equals(str(row, "object_type")) || "record".equalsIgnoreCase(str(row, "stereotype"))
+                || !seen.contains(num(row, "object_id")) || RepositoryModel.truth(row.path("abstract"))
                 || num(row, "parentid") != 0 && !activityPartition(snapshot, num(row, "parentid"))));
     }
 

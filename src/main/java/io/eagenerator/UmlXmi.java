@@ -33,9 +33,9 @@ final class UmlXmi {
     private static final String XMI = "http://www.omg.org/spec/XMI/20131001";
     private static final String UML = "http://www.omg.org/spec/UML/20161101";
     private static final String EXT = "https://github.com/nz20060721/EA-Generator/xmi/1";
-    private static final Map<String, String> TYPES = Map.of("class", "Class", "component", "Component",
-            "interface", "Interface", "actor", "Actor", "useCase", "UseCase", "node", "Node",
-            "device", "Device", "executionEnvironment", "ExecutionEnvironment", "artifact", "Artifact");
+    private static final Map<String, String> TYPES = Map.ofEntries(Map.entry("class", "Class"), Map.entry("enumeration", "Enumeration"), Map.entry("record", "DataType"), Map.entry("component", "Component"),
+            Map.entry("interface", "Interface"), Map.entry("actor", "Actor"), Map.entry("useCase", "UseCase"), Map.entry("node", "Node"),
+            Map.entry("device", "Device"), Map.entry("executionEnvironment", "ExecutionEnvironment"), Map.entry("artifact", "Artifact"));
     private static final Set<String> STRUCTURAL = Set.of("class", "component", "use-case", "deployment");
     private static final Pattern MULTIPLICITY = Pattern.compile("(0|[1-9][0-9]*|\\*)(?:\\.\\.(0|[1-9][0-9]*|\\*))?");
 
@@ -116,7 +116,9 @@ final class UmlXmi {
                 append(comment, null, "body").setTextContent(item.notes());
             }
             if (item.attributes() != null) for (var member : item.attributes()) {
-                emitMember(node, "ownedAttribute", "Property", member.name(), member.type(), null);
+                if ("enumeration".equals(item.kind())) {
+                    typed(node, "ownedLiteral", "EnumerationLiteral").setAttribute("name", member.name());
+                } else emitMember(node, "ownedAttribute", "Property", member.name(), member.type(), null);
             }
             if (item.operations() != null) for (var method : item.operations()) {
                 var op = typed(node, "ownedOperation", "Operation");
@@ -279,6 +281,9 @@ final class UmlXmi {
                 }
             });
             Element xmi = parser.parse(input).getDocumentElement();
+            if (named(xmi, "http://www.eclipse.org/uml2/5.0.0/UML", "Model")) {
+                xmi = EclipseXmi.normalize(xmi, XMI, UML, EXT);
+            }
             if (!named(xmi, XMI, "XMI")) throw unsupported("Expected an OMG XMI 2.5.1 document.");
             validateIds(xmi, new HashSet<>());
             List<Element> root = children(xmi);
@@ -388,6 +393,12 @@ final class UmlXmi {
                     expectAttributes(parts.get(0));
                     requireLeaf(parts.get(0));
                     notes = parts.get(0).getTextContent();
+                }
+                case "ownedLiteral" -> {
+                    if (!"enumeration".equals(kind) || !"EnumerationLiteral".equals(type(child))) throw unsupported("Invalid enumeration literal.");
+                    expectAttributes(child, "name");
+                    requireLeaf(child);
+                    attributes.add(new UmlModel.Attribute(required(child, "name"), required(entry, "name")));
                 }
                 case "ownedAttribute" -> {
                     expectAttributes(child, "name", "type");
@@ -619,7 +630,7 @@ final class UmlXmi {
         }
     }
 
-    private static CliFailure unsupported(String message) {
+    static CliFailure unsupported(String message) {
         return new CliFailure(UNSUPPORTED_FEATURE, message);
     }
 }

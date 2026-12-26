@@ -134,11 +134,11 @@ final class EapGenerator implements RepositoryBackend {
         }
     }
 
-    private static DatabaseBuilder database(Path file) {
+    static DatabaseBuilder database(Path file) {
         return new DatabaseBuilder(file).setIgnoreBrokenSystemCatalogIndex(true);
     }
 
-    private static Database open(DatabaseBuilder builder, CliFailure.Code failure) {
+    static Database open(DatabaseBuilder builder, CliFailure.Code failure) {
         try {
             return builder.open();
         } catch (IOException e) {

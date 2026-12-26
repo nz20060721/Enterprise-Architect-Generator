@@ -18,21 +18,24 @@ final class SourceAnalyzer {
     static final int MAX_FILES = 1000, MAX_FILE_BYTES = 512 * 1024, MAX_BYTES = 8 * 1024 * 1024;
     static final int MAX_TYPES = 500, MAX_MEMBERS = 10000, MAX_EDGES = 4000;
     private static final Set<String> IGNORED = Set.of(".git", ".hg", ".svn", "node_modules", "target", "build", "dist", ".venv", "venv", "__pycache__", ".idea", ".gradle");
-    static final List<String> LANGUAGES = List.of("java", "python", "typescript", "javascript");
+    static final List<String> LANGUAGES = List.of("java", "python", "typescript", "javascript", "csharp", "cpp", "go", "rust");
     record Source(String path, String text) {}
     record Options(String language, String projectId, List<String> exclude, int maxFiles) {}
-    record Result(SharedModel model, List<Map<String, Object>> diagnostics, List<Map<String, Object>> symbols, int files, long bytes) {}
-    private record Type(JsonNode node, JsonNode unit, String symbol, String id, String module) {}
+    record Result(SharedModel model, List<Map<String, Object>> diagnostics, List<Map<String, Object>> symbols,
+                  int files, long bytes, List<Map<String, Object>> calls) {}
+    record Type(JsonNode node, JsonNode unit, String symbol, String id, String module) {}
 
     static boolean nativeRuntime() { return "runtime".equals(System.getProperty("org.graalvm.nativeimage.imagecode")); }
 
     static Map<String, Object> capabilities() {
-        return Map.of("languages", Map.of("java", Map.of("available", !nativeRuntime(), "parser", "javac syntax tree (JDK required)"),
+        return Map.of("languages", Map.of("java", Map.of("available", !nativeRuntime() || SourceParsers.available("java"), "parser", nativeRuntime() ? "Tree-sitter Java" : "javac syntax tree"),
+                "csharp", SourceParsers.capability("csharp"), "cpp", SourceParsers.capability("cpp"),
+                "go", SourceParsers.capability("go"), "rust", SourceParsers.capability("rust"),
                 "python", Map.of("available", SourceParsers.available("python"), "parser", "CPython ast"),
                 "typescript", Map.of("available", SourceParsers.available("typescript"), "parser", "Babel AST"),
                 "javascript", Map.of("available", SourceParsers.available("javascript"), "parser", "Babel AST")),
-                "diagramKinds", List.of("class", "component"), "maxFiles", MAX_FILES, "maxFileBytes", MAX_FILE_BYTES,
-                "maxBytes", MAX_BYTES, "maxTypes", MAX_TYPES, "sync", "revision-bound preview with previous source IR; no automatic deletion");
+                "diagramKinds", List.of("class", "component", "sequence", "activity", "deployment"), "maxFiles", MAX_FILES, "maxFileBytes", MAX_FILE_BYTES,
+                "maxBytes", MAX_BYTES, "maxTypes", MAX_TYPES, "compose", SourceParsers.available("compose"), "sync", "EAP/QEA/QEAX revision-bound preview; explicit review for removal and identity changes");
     }
 
     static Result analyze(Path input, Options options) throws IOException {
@@ -49,6 +52,7 @@ final class SourceAnalyzer {
         try { for (String pattern : options.exclude()) matchers.add(FileSystems.getDefault().getPathMatcher("glob:" + pattern)); }
         catch (IllegalArgumentException ex) { throw new CliFailure(USAGE, "Invalid exclude glob: " + ex.getMessage()); }
         var files = new ArrayList<Path>();
+        var configs = new ArrayList<Path>();
         int[] visited = {0};
         Files.walkFileTree(path, EnumSet.noneOf(FileVisitOption.class), 64, new SimpleFileVisitor<>() {
             private boolean ignored(Path entry) {
@@ -63,16 +67,21 @@ final class SourceAnalyzer {
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 visitLimit();
                 if (attrs.isDirectory() && !ignored(file)) throw limit("directory depth", 64);
-                if (!ignored(file) && attrs.isRegularFile() && !Files.isSymbolicLink(file) && file.toRealPath().startsWith(root)
-                        && accepts(language, file.getFileName().toString())) {
-                    files.add(file);
-                    if (files.size() > options.maxFiles()) throw limit("source files", options.maxFiles());
+                if (!ignored(file) && attrs.isRegularFile() && !Files.isSymbolicLink(file) && file.toRealPath().startsWith(root)) {
+                    String filename = file.getFileName().toString();
+                    if (SourceConfiguration.accepts(filename)) configs.add(file);
+                    else if (accepts(language, filename)) files.add(file);
+                    else return FileVisitResult.CONTINUE;
+                    if (files.size() + configs.size() > options.maxFiles()) throw limit("source files", options.maxFiles());
                 }
                 return FileVisitResult.CONTINUE;
             }
         });
         if (files.isEmpty()) throw new CliFailure(INVALID_MODEL, "No matching source files.");
         files.sort(Comparator.comparing(p -> relative(root, p)));
+        configs.sort(Comparator.comparing(p -> relative(root, p)));
+        int count = files.size();
+        files.addAll(configs);
         long bytes = 0;
         var sources = new ArrayList<Source>();
         for (Path file : files) {
@@ -85,7 +94,9 @@ final class SourceAnalyzer {
             String content = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(data)).toString();
             sources.add(new Source(relative(root, file), content.startsWith("\uFEFF") ? content.substring(1) : content));
         }
-        ObjectNode parsed = language.equals("java") ? JavaSourceParser.parse(sources) : SourceParsers.parse(language, sources, root);
+        var code = sources.subList(0, count);
+        ObjectNode parsed = language.equals("java") && !nativeRuntime() ? JavaSourceParser.parse(code) : SourceParsers.parse(language, code, root);
+        SourceConfiguration.read(parsed, sources.subList(count, sources.size()), root);
         return build(parsed, language, name, namespace, sources.size(), bytes);
     }
 
@@ -93,6 +104,10 @@ final class SourceAnalyzer {
     private static boolean accepts(String language, String name) {
         return switch (language) {
             case "java" -> name.endsWith(".java");
+            case "csharp" -> name.endsWith(".cs");
+            case "cpp" -> name.matches(".*\\.(cpp|cc|cxx|hpp|hh|hxx|h)$");
+            case "go" -> name.endsWith(".go");
+            case "rust" -> name.endsWith(".rs");
             case "python" -> name.endsWith(".py") || name.endsWith(".pyi");
             case "typescript" -> name.endsWith(".ts") || name.endsWith(".tsx") || name.endsWith(".mts") || name.endsWith(".cts");
             default -> name.endsWith(".js") || name.endsWith(".jsx") || name.endsWith(".mjs") || name.endsWith(".cjs");
@@ -113,7 +128,7 @@ final class SourceAnalyzer {
     static void ref(ObjectNode t, String kind, String target) {
         if (target != null && !target.isBlank()) t.withArray("refs").addObject().put("kind", kind).put("target", target);
     }
-    private static String clean(String text) {
+    static String clean(String text) {
         String value = text.replaceAll("[\\p{Cntrl}]+", " ").strip();
         if (value.isEmpty()) return "unknown";
         if (value.length() > 255) throw limit("UTF-16 units in names or type annotations", 255);
@@ -154,9 +169,10 @@ final class SourceAnalyzer {
             String path = t.unit.path("path").asText();
             String justKind = t.node.path("kind").asText();
             for (JsonNode a : t.node.path("attributes")) {
+                String fieldType = justKind.equals("enum") ? t.node.path("name").asText() : a.path("type").asText();
                 String key = t.symbol + "#field:" + a.path("name").asText();
                 String aid = id("attribute", key);
-                attrs.add(new SharedModel.Member(aid, clean(a.path("name").asText()), clean(a.path("type").asText())));
+                attrs.add(new SharedModel.Member(aid, clean(a.path("name").asText()), clean(fieldType)));
                 symbols.add(location(namespace, key, aid, path, a.path("line").asInt()));
                 memberCount++;
             }
@@ -181,9 +197,15 @@ final class SourceAnalyzer {
             }
             if (memberCount > MAX_MEMBERS) throw limit("members and parameters", MAX_MEMBERS);
             boolean iface = justKind.equals("interface");
+            String classifier = switch (justKind) {
+                case "enum" -> "enumeration";
+                case "record" -> "record";
+                case "interface" -> "interface";
+                default -> "class";
+            };
             String notes = "Source: " + path + ":" + t.node.path("line").asInt() + "\nSymbol: " + t.symbol + "\nKind: " + justKind;
-            definitions.add(new SharedModel.Definition(t.id, modules.get(t.module), iface ? "interface" : "class", clean(t.node.path("name").asText()), notes,
-                    attrs, methods, null, iface ? null : t.node.path("abstract").asBoolean() ? Boolean.TRUE : null));
+            definitions.add(new SharedModel.Definition(t.id, modules.get(t.module), classifier, clean(t.node.path("name").asText()), notes,
+                    attrs, methods, null, !classifier.equals("class") ? null : t.node.path("abstract").asBoolean() ? Boolean.TRUE : null));
             symbols.add(location(namespace, t.symbol, t.id, path, t.node.path("line").asInt()));
             for (JsonNode ref : t.node.path("refs")) {
                 String target = ref.path("target").asText();
@@ -196,6 +218,10 @@ final class SourceAnalyzer {
                     diagnostic(diagnostics, "AMBIGUOUS_RELATIONSHIP", path, t.node.path("line").asInt(), "Not a resolved class-to-interface implementation: " + target); continue;
                 }
                 if (kind.equals("generalization") && !iface && otherInterface) kind = "realization";
+                if (kind.equals("generalization") && !justKind.equals(other.node.path("kind").asText())) {
+                    diagnostic(diagnostics, "AMBIGUOUS_RELATIONSHIP", path, t.node.path("line").asInt(), "Different classifier kinds: " + target);
+                    continue;
+                }
                 edge(relationships, kind, t.id, other.id);
                 if (!t.module.equals(other.module)) edge(relationships, "dependency", id("component", t.module), id("component", other.module));
             }
@@ -211,6 +237,8 @@ final class SourceAnalyzer {
                 else if (resolved == null) diagnostic(diagnostics, "EXTERNAL_OR_UNRESOLVED_IMPORT", u.path("path").asText(), 0, "Import not mapped to an internal module: " + target);
             }
         }
+        SourceConfiguration.add(parsed, packages, definitions, relationships, views, diagnostics);
+        var calls = SourceBehavior.add(types, modules, definitions, relationships, views, diagnostics);
         // Keep views bounded and share definitions across views. Cross-package edges remain in the global graph.
         for (String module : modules.keySet()) {
             List<String> own = types.values().stream().filter(t -> t.module.equals(module)).map(Type::id).toList();
@@ -237,18 +265,19 @@ final class SourceAnalyzer {
             views.add(view(id("component-view", Integer.toString(i)), rootPackage, "component", "Modules " + (i / 60 + 1), shown, relationships.values()));
         }
         if (diagnostics.size() >= 2000) diagnostics.add(Map.of("code", "DIAGNOSTIC_LIMIT", "path", "", "line", 0, "message", "Additional diagnostics omitted after 2000 entries."));
-        diagnostics.add(Map.of("code", "SYNTAX_ONLY", "path", "", "line", 0, "message", "No code executed; dynamic dispatch, reflection, inferred types and runtime calls are not modelled. Enums/records are represented as classes with source kind in notes."));
+        diagnostics.add(Map.of("code", "SYNTAX_ONLY", "path", "", "line", 0, "message", "Static source evidence only. Runtime dispatch, reflection and dynamic calls are unresolved."));
         var model = new SharedModel(2, "project", clean(name), namespace, packages, definitions, List.copyOf(relationships.values()), views);
         model.validate(); model.stable().validate();
-        return new Result(model, List.copyOf(diagnostics), symbols, files, bytes);
+        return new Result(model, List.copyOf(diagnostics), symbols, files, bytes, calls);
     }
 
     private static Map<String, Object> location(String namespace, String symbol, String id, String path, int line) {
         String guid = "{" + UUID.nameUUIDFromBytes(("EA Generator IR2\0" + namespace + "\0" + id).getBytes(StandardCharsets.UTF_8)).toString().toUpperCase(Locale.ROOT) + "}";
         return Map.of("symbol", symbol, "id", id, "guid", guid, "path", path, "line", line);
     }
-    private static Type resolve(Map<String, Type> types, Type owner, String target) {
+    static Type resolve(Map<String, Type> types, Type owner, String target) {
         if (types.containsKey(target)) return types.get(target);
+        if (types.containsKey(owner.symbol + "." + target)) return types.get(owner.symbol + "." + target);
         String local = owner.module + "." + target;
         String imported = owner.unit.path("imports").path(target).asText(null);
         if (imported != null && types.containsKey(imported)) return types.get(imported);
@@ -260,18 +289,18 @@ final class SourceAnalyzer {
         }
         return types.get(local);
     }
-    private static void diagnostic(List<Map<String, Object>> diagnostics, String code, String path, int line, String message) {
+    static void diagnostic(List<Map<String, Object>> diagnostics, String code, String path, int line, String message) {
         if (diagnostics.size() >= 2000) return;
         var d = Map.<String, Object>of("code", code, "path", path, "line", line, "message", message);
         if (!diagnostics.contains(d)) diagnostics.add(d);
     }
-    private static void edge(Map<String, SharedModel.Edge> edges, String kind, String from, String to) {
+    static void edge(Map<String, SharedModel.Edge> edges, String kind, String from, String to) {
         if (from.equals(to)) return;
         String id = id("edge", kind + "\0" + from + "\0" + to);
         edges.putIfAbsent(id, new SharedModel.Edge(id, kind, from, to, null, null, null, null, null, null));
         if (edges.size() > MAX_EDGES) throw limit("relationships", MAX_EDGES);
     }
-    private static SharedModel.View view(String id, String pkg, String kind, String name, Set<String> shown, Collection<SharedModel.Edge> edges) {
+    static SharedModel.View view(String id, String pkg, String kind, String name, Set<String> shown, Collection<SharedModel.Edge> edges) {
         return new SharedModel.View(id, pkg, kind, name, shown.stream().map(e -> new SharedModel.Placement(e, null, null)).toList(),
                 edges.stream().filter(e -> shown.contains(e.from()) && shown.contains(e.to())).map(SharedModel.Edge::id).toList());
     }

@@ -29,7 +29,7 @@ final class SourceAnalyzerTest {
         Path model = temp.resolve("模型.json");
         var analysis = call("analyze", "examples/source/" + language, "--language", language, "--output", model.toString(), "--json").ok();
         assertEquals(2, analysis.path("files").asInt());
-        assertEquals(4, analysis.at("/model/elements").size());
+        assertEquals(4, analysis.at("/model/elements").findValuesAsText("kind").stream().filter(k -> List.of("class", "interface", "component").contains(k)).count());
         assertTrue(analysis.path("symbols").size() >= 4);
         assertTrue(analysis.at("/model/relationships").size() >= 2);
         assertTrue(analysis.at("/model/diagrams").size() >= 3);
@@ -41,7 +41,7 @@ final class SourceAnalyzerTest {
         var out = temp.resolve("项目." + format);
         call("generate", model.toString(), base.toString(), out.toString(), "--json").ok();
         var nativeModel = call("query", out.toString(), "--json").ok().path("model");
-        assertEquals(4, nativeModel.path("elements").size());
+        assertEquals(analysis.at("/model/elements").size(), nativeModel.path("elements").size());
         assertTrue(call("check", out.toString(), "--json").ok().path("valid").asBoolean());
         var header = Files.readAllBytes(out);
         if (format.equals("eap")) assertTrue(new String(header, 4, 15, java.nio.charset.StandardCharsets.US_ASCII).startsWith("Standard Jet DB"));
@@ -77,6 +77,134 @@ final class SourceAnalyzerTest {
         Files.writeString(file, "class Renamed {} ");
         call("sync", source.toString(), "--language", "java", "--baseline", baseline.toString(), "--project", project.toString(), "--dry-run", "--json").error(7, "CONFLICT");
         assertEquals(old, ProjectSnapshot.read(project));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"csharp,cs", "cpp,cpp", "go,go", "rust,rs"})
+    void additionalLanguagesResolveTypedCalls(String language, String extension) throws Exception {
+        assumeTrue(SourceParsers.available(language));
+        String source = switch (language) {
+            case "csharp" -> "class A { B b; void Run(){ b.Go(); } } class B { void Go(){} }";
+            case "cpp" -> "class B { public: void Go(){} }; class A { B b; void Run(){ b.Go(); } };";
+            case "go" -> "package p; type A struct { b *B }; type B struct {}; func (a *A) Run(){ a.b.Go() }; func (b *B) Go(){}";
+            default -> "struct A { b: B } struct B {} impl A { fn run(&self){self.b.go();} } impl B {fn go(&self){}}";
+        };
+        Files.writeString(temp.resolve("sample." + extension), source);
+        var result = call("analyze", temp.toString(), "--language", language, "--json").ok();
+        assertEquals(2, result.path("symbols").findValues("symbol").stream().filter(v -> v.asText().contains("#Run(")
+                || v.asText().contains("#run(") || v.asText().contains("#Go(") || v.asText().contains("#go(")).count());
+        assertTrue(result.at("/model/diagrams").toString().contains("sequence"), result.toString());
+        assertEquals(1, result.path("calls").size());
+    }
+
+    @Test void behaviorDeploymentAndClassifiersRoundTrip() throws Exception {
+        assumeTrue(SourceParsers.available("compose"));
+        Files.writeString(temp.resolve("Model.java"), """
+            enum Status { OPEN, CLOSED }
+            record Order(Status status) {}
+            class Store { void save(){} }
+            class Service {
+                Store store;
+                void start() { run(); }
+                void run() { store.save(); }
+                void check(boolean ok) { if (ok) { run(); } else { return; } }
+            }
+            """);
+        Files.writeString(temp.resolve("pom.xml"), """
+            <project><groupId>example</groupId><artifactId>api</artifactId>
+            <dependencies><dependency><groupId>example</groupId><artifactId>store</artifactId></dependency></dependencies></project>
+            """);
+        Files.writeString(temp.resolve("compose.yaml"), """
+            services:
+              api:
+                build: .
+                depends_on: [db]
+              db:
+                image: postgres:16
+            """);
+        Path model = temp.resolve("model.json");
+        var result = call("analyze", temp.toString(), "--language", "java", "--output", model.toString(), "--json").ok();
+        assertTrue(result.at("/model/diagrams").findValuesAsText("kind").containsAll(List.of("class", "activity", "sequence", "component", "deployment")));
+        assertTrue(result.at("/model/relationships").findValuesAsText("type").containsAll(List.of("message", "deploy", "communicationPath", "controlFlow")));
+        assertTrue(result.at("/model/elements").findValuesAsText("kind").containsAll(List.of("record", "enumeration")));
+        assertTrue(result.at("/model/elements").findValuesAsText("name").contains("example:store"));
+        assertEquals(3, result.path("calls").size());
+        Path base = temp.resolve("blank.qea"), project = temp.resolve("result.qea");
+        seedSqlite(base);
+        call("generate", model.toString(), base.toString(), project.toString(), "--json").ok();
+        var saved = call("query", project.toString(), "--json").ok().path("model");
+        assertEquals(result.at("/model/diagrams").size(), saved.path("diagrams").size());
+        assertTrue(saved.path("elements").findValuesAsText("kind").containsAll(List.of("record", "enumeration")));
+        assertTrue(saved.path("relationships").findValuesAsText("guard").containsAll(List.of("true", "false")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"eap", "qea"})
+    void reviewedRenameAndDeletionRetainGuidAndRollback(String format) throws Exception {
+        Path src = Files.createDirectory(temp.resolve("src"));
+        Path file = src.resolve("A.java");
+        Files.writeString(file, "class A {} class B {}");
+        Path baseline = temp.resolve("baseline.json"), project = temp.resolve("project." + format);
+        var old = call("analyze", src.toString(), "--language", "java", "--output", baseline.toString(), "--json").ok();
+        Path template = temp.resolve("blank.qea");
+        seedSqlite(template);
+        if (format.equals("eap")) {
+            var jet = temp.resolve("blank.eapx");
+            seedJet(template, jet);
+            template = jet;
+        }
+        call("generate", baseline.toString(), template.toString(), project.toString(), "--json").ok();
+        var before = ProjectSnapshot.read(project);
+        Files.writeString(file, "class Renamed {}");
+        Path review = temp.resolve("review.json");
+        var policy = JSON.createObjectNode().put("baseRevision", before.revision());
+        JSON.writeValue(review.toFile(), policy);
+        var args = new String[]{"sync", src.toString(), "--language", "java", "--baseline", baseline.toString(),
+                "--project", project.toString(), "--dry-run", "--review", review.toString(), "--json"};
+        var first = call(args).ok();
+        assertTrue(first.path("reviewRequired").asBoolean());
+        assertFalse(first.has("patch"));
+        String original = old.at("/symbols/0/guid").asText();
+        policy.putObject("renames").put(original, first.at("/analysis/symbols/0/guid").asText());
+        JSON.writeValue(review.toFile(), policy);
+        var second = call(args).ok();
+        var choices = policy.putObject("decisions");
+        second.path("issues").forEach(issue -> choices.put(issue.path("path").asText(), "source"));
+        JSON.writeValue(review.toFile(), policy);
+        var preview = call(args).ok();
+        assertTrue(preview.at("/patch/allowDelete").asBoolean());
+        assertEquals(before, ProjectSnapshot.read(project));
+        Path patch = temp.resolve("patch.json");
+        JSON.writeValue(patch.toFile(), preview.path("patch"));
+        var receipt = call("update", project.toString(), patch.toString(), "--backup", temp.resolve("backup.bak").toString(), "--json").ok();
+        var renamed = ProjectSnapshot.read(project).rows("t_object").stream().filter(row -> row.path("name").asText().equals("Renamed")).findFirst().orElseThrow();
+        assertEquals(original, renamed.path("ea_guid").asText());
+        JSON.writeValue(baseline.toFile(), preview.path("nextBaseline"));
+        policy.put("baseRevision", ProjectSnapshot.read(project).revision()).remove("decisions");
+        JSON.writeValue(review.toFile(), policy);
+        assertFalse(call(args).ok().path("changed").asBoolean());
+        Files.writeString(file, "class Renamed { int added; }");
+        assertTrue(call(args).ok().path("changed").asBoolean());
+        Path undo = temp.resolve("receipt.json");
+        JSON.writeValue(undo.toFile(), receipt);
+        call("rollback", project.toString(), undo.toString(), "--backup", temp.resolve("undo.bak").toString(), "--json").ok();
+        assertEquals(before, ProjectSnapshot.read(project));
+    }
+
+    @Test void staticCallsDistinguishLiteralsAndDoNotGuessAmbiguousTargets() throws Exception {
+        Files.writeString(temp.resolve("Call.java"), """
+            class Call {
+                void send(int n) {}
+                void send(String value) {}
+                void run(Object input) { send(1); send(input); }
+                void loop(boolean again) { while (again) {} }
+            }
+            """);
+        var analysis = call("analyze", temp.toString(), "--language", "java", "--json").ok();
+        assertEquals(1, analysis.path("calls").size());
+        assertTrue(analysis.at("/calls/0/callee").asText().endsWith("#send(int)"));
+        assertTrue(analysis.path("diagnostics").findValuesAsText("code").contains("UNRESOLVED_CALL"));
+        assertTrue(analysis.at("/model/diagrams").findValuesAsText("kind").contains("activity"));
     }
 
     @Test void aBoundedReadRejectsMalformedOrOversizedSources() throws Exception {

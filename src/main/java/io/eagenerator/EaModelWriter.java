@@ -173,6 +173,7 @@ final class EaModelWriter {
                              String guid, LocalDateTime now, int sequence, int parent, boolean abstractClass) throws IOException {
         Map<String, Object> row = objectFields(type.name(), element.name(), packageId, guid, now, sequence);
         row.put("Note", element.notes());
+        if ("record".equals(element.kind())) row.put("Stereotype", "record");
         row.put("NType", type.subtype());
         row.put("ParentID", parent);
         if (abstractClass) row.put("Abstract", "1");

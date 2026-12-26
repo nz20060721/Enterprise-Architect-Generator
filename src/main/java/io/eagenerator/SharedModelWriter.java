@@ -121,7 +121,7 @@ final class SharedModelWriter {
         if (node.attributes() != null) for (int i = 0; i < node.attributes().size(); i++) {
             Member a = node.attributes().get(i);
             tables.append("t_attribute", fields("Object_ID", id, "Name", a.name(), "Type", a.type(),
-                    "Scope", "Private", "LowerBound", "1", "UpperBound", "1", "Pos", i, "ea_guid", a.id()));
+                    "Scope", "enumeration".equals(node.kind()) ? "Public" : "Private", "LowerBound", "1", "UpperBound", "1", "Pos", i, "ea_guid", a.id()));
         }
         if (node.operations() == null) return;
         for (int i = 0; i < node.operations().size(); i++) {

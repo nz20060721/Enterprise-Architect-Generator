@@ -24,7 +24,7 @@ import static io.eagenerator.ModelInput.JSON;
 
 /** Structural edits use the generation mapper, retaining existing native IDs and columns. */
 final class StructuralUpdate {
-    private static final List<String> ORDER = List.of("t_package", "t_object", "t_attribute", "t_operation",
+    static final List<String> ORDER = List.of("t_package", "t_object", "t_attribute", "t_operation",
             "t_operationparams", "t_diagram", "t_diagramobjects", "t_connector", "t_diagramlinks");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
 
@@ -50,11 +50,10 @@ final class StructuralUpdate {
     }
 
     static Result run(Path file, JsonNode input, Path backup, boolean dryRun, boolean undo) throws IOException {
-        if (RepositoryBackend.Format.forPath(file, true) == RepositoryBackend.Format.EAP) {
-            throw new CliFailure(UNSUPPORTED_FEATURE, "Structural editing requires QEA or QEAX.");
-        }
+        var format = RepositoryBackend.Format.forPath(file, true);
         if (input == null || !input.isObject() || input.path("patchVersion").asInt() != 2
                 || !input.path("baseRevision").asText("").matches("[0-9a-f]{64}")) throw invalid("Invalid structural patch.");
+        if (format == RepositoryBackend.Format.EAP) return JetUpdate.run(file, input, backup, dryRun, undo);
         SqliteRepository.requireHeader(file, INVALID_PROJECT);
         if (dryRun) {
             try (var connection = SqliteRepository.connect(file, "ro")) {
@@ -117,7 +116,7 @@ final class StructuralUpdate {
         return ids;
     }
 
-    private static List<Change> plan(ProjectSnapshot snapshot, JsonNode input, boolean undo, boolean dryRun,
+    static List<Change> plan(ProjectSnapshot snapshot, JsonNode input, boolean undo, boolean dryRun,
                                      Map<String, Long> highWater) throws IOException {
         if (!snapshot.revision().equals(input.path("baseRevision").asText())) throw conflict("Project revision changed.");
         var actual = actual(snapshot);
@@ -208,7 +207,7 @@ final class StructuralUpdate {
                 && value.size() == table.columns().size() && table.columns().stream().allMatch(c -> value.has(c.name()));
     }
 
-    private static JsonNode nullValue(JsonNode value) { return value == null || value.isNull() ? null : value; }
+    static JsonNode nullValue(JsonNode value) { return value == null || value.isNull() ? null : value; }
 
     // Reject removals where references may exist outside the represented subset, including EA extension tables.
     private static void guardDeletion(ProjectSnapshot snapshot, List<Change> changes) {
@@ -266,7 +265,7 @@ final class StructuralUpdate {
         return result;
     }
 
-    private static Key key(String table, JsonNode row) {
+    static Key key(String table, JsonNode row) {
         String identity = switch (table) {
             case "t_diagramobjects" -> row.path("diagram_id").asText() + "/" + row.path("object_id").asText();
             case "t_diagramlinks" -> row.path("diagramid").asText() + "/" + row.path("connectorid").asText();
@@ -302,6 +301,7 @@ final class StructuralUpdate {
         @Override public int insert(String table, String idColumn, Map<String, Object> fields) {
             var row = JSON.createObjectNode();
             fields.forEach((column, value) -> row.set(ProjectSnapshot.lower(column), value instanceof LocalDateTime date
+                    && !snapshot.format().equals("jet4")
                     ? JSON.getNodeFactory().textNode(TIMESTAMP.format(date)) : ProjectSnapshot.scalar(value)));
             Key key = key(table, row);
             JsonNode previous = actual.get(key);
@@ -355,7 +355,7 @@ final class StructuralUpdate {
         }
     }
 
-    private static List<Change> verify(ProjectSnapshot before, ProjectSnapshot after, List<Change> changes, boolean undo) {
+    static List<Change> verify(ProjectSnapshot before, ProjectSnapshot after, List<Change> changes, boolean undo) {
         var expected = actual(before);
         var observed = actual(after);
         var result = new ArrayList<Change>();
@@ -389,7 +389,7 @@ final class StructuralUpdate {
         return result;
     }
 
-    private static boolean sameRow(JsonNode a, JsonNode b) {
+    static boolean sameRow(JsonNode a, JsonNode b) {
         if (a.size() != b.size()) return false;
         var fields = a.fields();
         while (fields.hasNext()) {
@@ -399,7 +399,7 @@ final class StructuralUpdate {
         return true;
     }
 
-    private static boolean same(JsonNode a, JsonNode b) {
+    static boolean same(JsonNode a, JsonNode b) {
         if (Objects.equals(a, b)) return true;
         if (a == null || b == null) return false;
         if (a.isNumber() && b.isNumber()) return a.decimalValue().compareTo(b.decimalValue()) == 0;
@@ -407,15 +407,16 @@ final class StructuralUpdate {
                 || b.isBoolean() && a.isIntegralNumber() && a.asInt() == (b.asBoolean() ? 1 : 0);
     }
 
-    private static Object value(JsonNode node) {
+    static Object value(JsonNode node) {
         if (node == null || node.isNull()) return null;
         if (node.isTextual()) return node.asText();
         if (node.isBoolean()) return node.asBoolean();
         if (node.isNumber()) return node.numberValue();
+        if (node.has("$date")) return LocalDateTime.parse(node.path("$date").asText());
         if (node.has("$base64")) return java.util.Base64.getDecoder().decode(node.path("$base64").asText());
         throw invalid("Unsupported SQLite scalar.");
     }
     private static String quote(String value) { return "\"" + value.replace("\"", "\"\"") + "\""; }
-    private static CliFailure conflict(String message) { return new CliFailure(CONFLICT, message); }
+    static CliFailure conflict(String message) { return new CliFailure(CONFLICT, message); }
     private static CliFailure invalid(String message) { return new CliFailure(INVALID_MODEL, message); }
 }

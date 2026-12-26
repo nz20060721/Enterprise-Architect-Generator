@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add static call sites, sequence paths and activity flows, direct Maven dependencies and Compose deployments.
+- Add C#, C++, Go and Rust adapters, native Java parsing with Tree-sitter, EA enumerations and record stereotypes.
+- Add explicit identity and conflict review for source sync, including Jet 4 IR v2 updates, verified backups and rollback.
+- Accept Eclipse UML2 5 reserialization of the supported structural XMI subset with intact metadata. Verify EA 12 PNG export and EA 17 Java self-analysis.
+
 ## 0.7.0 — Code to Model
 
 - Analyze Java, Python, TypeScript and JavaScript source syntax into IR v2 class and module/component views, with deterministic identities, relative source locations and unresolved-reference diagnostics. No analyzed code, plugins or build scripts are executed.

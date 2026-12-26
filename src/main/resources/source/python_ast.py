@@ -141,6 +141,7 @@ def analyze(source):
                 if child.name == '__init__' and not child.returns:
                     operation['type'] = 'None'
                 operation['parameters'] = params
+                operation['flow'] = flow(child.body)
                 record['operations'].append(operation)
                 add_refs(child.returns)
                 if any((unit['imports'].get(dotted(d), dotted(d)) == 'abc.abstractmethod') for d in child.decorator_list):
@@ -156,6 +157,10 @@ def analyze(source):
                             continue
                         for target in targets:
                             if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == 'self':
+                                if hint is None and isinstance(statement.value, ast.Call):
+                                    hint = statement.value.func
+                                elif hint is None and isinstance(statement.value, ast.Name):
+                                    hint = next((arg.annotation for arg in items if arg.arg == statement.value.id), None)
                                 add_field(target.attr, hint, statement)
         record['attributes'] = list(fields.values())
 
@@ -163,6 +168,63 @@ def analyze(source):
         if isinstance(node, ast.ClassDef):
             cls(node, module)
     return unit
+
+
+def flow(body):
+    events = []
+
+    def emit(node, kind, name, **values):
+        events.append(dict(kind=kind, name=name, line=node.lineno, **values))
+
+    def expression(node):
+        if isinstance(node, (ast.Lambda, ast.IfExp, ast.BoolOp, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            emit(node, 'unsupported', type(node).__name__)
+            return
+        for child in ast.iter_child_nodes(node):
+            expression(child)
+        if isinstance(node, ast.Call):
+            target = dotted(node.func)
+            if not target or node.keywords or any(isinstance(arg, ast.Starred) for arg in node.args):
+                emit(node, 'call', 'dynamic', receiver='?', arity=-1)
+            else:
+                receiver, _, name = target.rpartition('.')
+                emit(node, 'call', name, receiver=receiver, arity=len(node.args))
+
+    def block(statements):
+        for statement in statements:
+            if isinstance(statement, (ast.If, ast.While, ast.For)):
+                test = statement.iter if isinstance(statement, ast.For) else statement.test
+                expression(test)
+                emit(statement, 'if' if isinstance(statement, ast.If) else 'loop', dotted(test) or 'condition')
+                block(statement.body)
+                if statement.orelse:
+                    if not isinstance(statement, ast.If):
+                        emit(statement, 'unsupported', 'loop else')
+                    emit(statement, 'else', 'else')
+                    block(statement.orelse)
+                emit(statement, 'end', 'end')
+            elif isinstance(statement, ast.Return):
+                if statement.value:
+                    expression(statement.value)
+                emit(statement, 'return', 'return')
+            elif isinstance(statement, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+                if statement.value:
+                    expression(statement.value)
+                target = statement.targets[0] if isinstance(statement, ast.Assign) else statement.target
+                if isinstance(target, ast.Name):
+                    hint = getattr(statement, 'annotation', None)
+                    if not hint and isinstance(statement.value, ast.Call):
+                        hint = statement.value.func
+                    emit(statement, 'local', target.id, type=annotation(hint))
+                else:
+                    emit(statement, 'action', dotted(target) or 'assign')
+            elif isinstance(statement, ast.Expr):
+                expression(statement.value)
+            elif not isinstance(statement, ast.Pass):
+                emit(statement, 'unsupported', type(statement).__name__)
+
+    block(body)
+    return events
 
 
 def main():

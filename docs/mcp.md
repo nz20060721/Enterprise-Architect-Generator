@@ -15,7 +15,7 @@ Use absolute paths for the JAR and workspace in the client configuration. Tool a
 | `ea_capabilities` | Empty object |
 | `ea_validate` | `model` |
 | `ea_analyze` | `source`, `language`, optional `projectId`, optional `output` (new IR JSON file) |
-| `ea_sync` | `source`, `language`, `baseline` (previous source IR), `project` (QEA/QEAX); preview only |
+| `ea_sync` | `source`, `language`, `baseline` (previous source IR), `project` (EAP/QEA/QEAX), optional `review` (JSON path); preview only |
 | `ea_generate` | `model`, `template`, `output`, and optional `layoutFrom` to read previously saved node positions and sizes |
 | `ea_inspect`, `ea_export`, `ea_query`, `ea_check` | `project` |
 | `ea_diff` | `before`, `after` |
