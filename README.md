@@ -6,6 +6,8 @@
 
 [Quick start](#quick-start) · [Code to Model](#code-to-model) · [Seven UML diagrams](#see-the-results) · [Update a project](#update-a-project) · [Agent and MCP](#agent-and-mcp) · [简体中文](README.zh-CN.md)
 
+[v0.8.0 release](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.8.0) · [Java ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip) · [JAR](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator.jar) · [Windows x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-windows-x64.zip) · [Linux x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-linux-x64.tar.gz) · [macOS ARM64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-macos-arm64.tar.gz) · [Python SDK](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea_generator-0.8.0-py3-none-any.whl) · [SHA-256](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/SHA256SUMS.txt)
+
 <img src="docs/images/code-to-model.png" alt="Code and JSON to editable UML in EAP, QEA and QEAX" width="920">
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
@@ -18,7 +20,9 @@ Start with a Java source directory or a JSON description of a business system. T
 
 ## Quick start
 
-Download [v0.7.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.7.0/EA-Generator-0.7.0-bin.zip), unpack it and run the commands below with Java 17 or later. Validate the bundled dealership model first. Close your own [blank EA template](docs/usage.md#get-a-blank-template) before generating a project.
+The native executables run independently. The Python SDK uses a separately installed executable or a configured JAR. See [parser setup](docs/code-to-model.md) for source analysis dependencies.
+
+Download [v0.8.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip), unpack it and run the commands below with Java 17 or later. Validate the bundled dealership model first. Close your own [blank EA template](docs/usage.md#get-a-blank-template) before generating a project.
 
 ```sh
 java -jar ea-generator.jar validate examples/dealership-service.json --json
@@ -50,15 +54,14 @@ The [dealership model](examples/dealership-service.json) describes one service w
 
 ## Code to Model
 
-**Build this example from the current branch.** The v0.7.0 release supports class and component views for Java, Python, TypeScript and JavaScript. This branch adds C#, C++, Go and Rust, static call paths, sequence and activity views, direct Maven dependencies and Compose deployment views.
+v0.8.0 supports Java, Python, TypeScript, JavaScript, C#, C++, Go and Rust. Analyze classes, components, static call paths and control flow, read direct Maven dependencies and generate deployment views from Compose files.
 
-Build with JDK 17 and Maven. Point `EA_GENERATOR_PYTHON` to a trusted Python 3.12 environment outside the source tree. The [example](examples/source/behavior) includes Java classes, an enum, a record, Maven and Compose.
+Use the downloaded JAR with JDK 17. Point `EA_GENERATOR_PYTHON` to a trusted Python 3.12 environment outside the source tree. The [example](examples/source/behavior/Sample.java) includes Java classes, an enum, a record, Maven and Compose.
 
 ```sh
 python -m pip install --only-binary=:all: -r tools/source-parsers.txt
-mvn clean verify
-java -jar target/ea-generator.jar analyze examples/source/behavior --language java --output model.json --json
-java -jar target/ea-generator.jar generate model.json --template blank.qea --output library.qea
+java -jar ea-generator.jar analyze examples/source/behavior --language java --output model.json --json
+java -jar ea-generator.jar generate model.json --template blank.qea --output library.qea
 ```
 
 | Call path | Conditional branch |
@@ -75,12 +78,12 @@ These EA 17 trial exports retain their original watermarks. Analysis reports cal
 
 ## Update a project
 
-In the [shared model](examples/shared-library.json), Book has one EA GUID and independent positions in two views. Reuse layout with `--layout-from`, or close EA and preview structural edits. This branch supports IR v2 updates for Jet 4 EAP, QEA and QEAX.
+In the [shared model](examples/shared-library.json), Book has one EA GUID and independent positions in two views. Reuse layout with `--layout-from`, or close EA and preview structural edits. v0.8.0 supports IR v2 updates for Jet 4 EAP, QEA and QEAX.
 
 ```sh
-java -jar target/ea-generator.jar sync examples/source/behavior --language java --baseline model.json --project library.qea --dry-run --json > preview.json
-java -jar target/ea-generator.jar update library.qea preview.json --backup before.qea --json > receipt.json
-java -jar target/ea-generator.jar rollback library.qea receipt.json --backup before-rollback.qea --json
+java -jar ea-generator.jar sync examples/source/behavior --language java --baseline model.json --project library.qea --dry-run --json > preview.json
+java -jar ea-generator.jar update library.qea preview.json --backup before.qea --json > receipt.json
+java -jar ea-generator.jar rollback library.qea receipt.json --backup before-rollback.qea --json
 ```
 
 Change the example source first. Run the update only if the preview contains a patch you have reviewed. Use `--review` for explicit rename, move, deletion and conflict decisions. Keep the backup and receipt. Use Bash or PowerShell 7+ to save UTF-8 JSON.
@@ -137,6 +140,6 @@ Add `layout: {"x": 68, "y": 70, "width": 250, "height": 100}` to an element in I
 
 ## Verification and compatibility
 
-EA 12 opened Jet 4 EAP projects. EA 17 opened both QEA and QEAX. The new features on this branch were tested on Windows x64. Eclipse UML2 5 round trips require intact generator metadata. Supply your own blank template.
+EA 12 opened Jet 4 EAP projects. EA 17 opened both QEA and QEAX. See the verification record for Windows x64, Linux x64 and macOS ARM64. Eclipse UML2 5 round trips require intact generator metadata. Supply your own blank template.
 
 [Verification record](docs/ea070-compatibility.md) · [Technical details](docs/technical.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)

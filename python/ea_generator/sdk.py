@@ -77,8 +77,8 @@ class Engine:
         self.platform = platform.system().lower()
         self.architecture = platform.machine().lower()
         self._capabilities = self.run("capabilities")
-        if self._capabilities.get("irVersion") != 2 or not str(self._capabilities.get("version", "")).startswith("0.7."):
-            raise EngineError("INCOMPATIBLE_BACKEND", "SDK 0.7 requires an EA Generator 0.7 backend with IR v2.")
+        if self._capabilities.get("irVersion") != 2 or not str(self._capabilities.get("version", "")).startswith("0.8."):
+            raise EngineError("INCOMPATIBLE_BACKEND", "SDK 0.8 requires an EA Generator 0.8 backend with IR v2.")
         expected = "native-image" if self.backend == "native" else "jvm"
         if self._capabilities.get("runtime", {}).get("kind") != expected:
             raise EngineError("INCOMPATIBLE_BACKEND", "Backend did not report the expected runtime: " + expected)
