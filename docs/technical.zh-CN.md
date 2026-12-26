@@ -16,9 +16,9 @@ Enterprise Architect 17.2.0.1721（64 位，Build 1721）分别打开了独立�
 
 ## v0.5.0 布局验证
 
-用 EA 12.0.1209 打开生成的 Jet 4 经销服务工程，逐张激活七种 UML 图。在另一份订单工作台工程中，客户端读到订单门户的固定矩形为 `(68, 70, 250, 100)`。在 EA 中移动并缩放一个组件，保存、关闭后重新打开，编辑仍然存在。用 `--layout-from` 生成新 EAP 时，沿用了编辑后的组件矩形，同时应用了 JSON 中明确指定的门户矩形。[示例与运行命令](../README.zh-CN.md#v050-智能布局)
+用 EA 12.0.1209 打开生成的 Jet 4 经销服务工程，逐张激活七种 UML 图。在另一份订单工作台工程中，客户端读到订单门户的固定矩形为 `(68, 70, 250, 100)`。在 EA 中移动并缩放一个组件，保存、关闭后重新打开，编辑仍然存在。用 `--layout-from` 生成新 EAP 时，沿用了编辑后的组件矩形，同时应用了 JSON 中明确指定的门户矩形。[固定布局示例](../examples/layout-pinned.json)
 
-EAP、QEA、QEAX 的自动化回归覆盖精确定位、避让固定节点、连线模式写入和布局复用。README 对比预览根据 v0.4.0 与 v0.5.0 输出的 EAP 矩形和关联绘制。[布局规则](model-format.md#diagram-layout) · [Sparx DiagramLink 参考](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
+EAP、QEA、QEAX 的自动化回归覆盖精确定位、避让固定节点、连线模式写入和布局复用。[布局规则](model-format.md#diagram-layout) · [Sparx DiagramLink 参考](https://www.sparxsystems.com/enterprise_architect_user_guide/17.1/add-ins___scripting/diagramlinks.html)
 
 ## v0.4.0 验证
 
