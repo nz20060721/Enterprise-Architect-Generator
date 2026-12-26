@@ -64,13 +64,24 @@ java -jar ea-generator.jar analyze examples/source/behavior --language java --ou
 java -jar ea-generator.jar generate model.json --template blank.qea --output library.qea
 ```
 
-| 调用路径 | 条件分支 |
-| :---: | :---: |
-| [![调用路径](examples/source-sequence-ea17.png)](examples/source-sequence-ea17.png) | [![条件分支](examples/source-activity-ea17.png)](examples/source-activity-ea17.png) |
-
-| 部署关系 | 枚举和记录 |
-| :---: | :---: |
-| [![部署关系](examples/source-deployment-ea17.png)](examples/source-deployment-ea17.png) | [![枚举和记录](examples/java-record-ea17.png)](examples/java-record-ea17.png) |
+<table>
+  <tr>
+    <th align="center">调用路径</th>
+    <th align="center">条件分支</th>
+    <th align="center">枚举和记录</th>
+  </tr>
+  <tr>
+    <td align="center"><a href="examples/source-sequence-ea17.png"><img src="examples/source-sequence-ea17.png" alt="调用路径" width="320"></a></td>
+    <td align="center"><a href="examples/source-activity-ea17.png"><img src="examples/source-activity-ea17.png" alt="条件分支" width="258"></a></td>
+    <td align="center" rowspan="3"><a href="examples/java-record-ea17.png"><img src="examples/java-record-ea17.png" alt="枚举和记录" width="205"></a></td>
+  </tr>
+  <tr>
+    <th align="center" colspan="2">部署关系</th>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><a href="examples/source-deployment-ea17.png"><img src="examples/source-deployment-ea17.png" alt="部署关系" width="578"></a></td>
+  </tr>
+</table>
 
 EA 17 试用版导出的图片带有原生水印。分析结果包含调用位置和未解析引用。动态调用、复杂类型推断和跨模块解析有范围限制。原生 Java 分析通过 Python 环境使用 Tree-sitter，JS/TS 使用 Node.js 和 Babel。
 
@@ -119,24 +130,6 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 [Codex MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Codex 项目指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
 [两组配对的初步 Agent 性能实验](docs/benchmark.md)。
-
-## v0.5.0 智能布局
-
-同一份[订单工作台模型](examples/layout-comparison.json)分别用 v0.4.0 和 v0.5.0 生成。两张预览根据生成的 EAP 文件中的节点坐标和关联绘制。新布局把用例与对应的参与者对齐，消除了这个示例里的连线交叉。
-
-| v0.4.0 | v0.5.0 |
-| :---: | :---: |
-| [![旧布局中订单用例的关联线交叉](examples/layout-before.png)](examples/layout-before.png) | [![新布局中订单用例与对应参与者对齐](examples/layout-after.png)](examples/layout-after.png) |
-
-在解压目录中放入自己的空白 Jet 4 模板，再运行下面的命令。[部分固定布局示例](examples/layout-pinned.json)把订单门户固定在 `(68, 70)`，尺寸设为 `250 × 100`，只指定订单服务的宽度，其余交给自动布局。
-
-```sh
-java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output orders.eap
-java -jar ea-generator.jar generate examples/layout-pinned.json --template blank.eapx --output pinned.eap
-java -jar ea-generator.jar generate examples/layout-comparison.json --template blank.eapx --output regenerated.eap --layout-from orders.eap
-```
-
-在 IR v1 节点或 IR v2 图元引用中添加 `layout: {"x": 68, "y": 70, "width": 250, "height": 100}`。同时填写 `x` 和 `y` 可固定位置，宽、高可单独指定。要沿用在 EA 中调整的布局，先保存并关闭旧工程，再通过 `--layout-from` 指定它。JSON 中明确给出的字段优先。v0.6.0 增加生命线间距、泳道排列、状态流程分层和部署分层。[布局字段与匹配规则](docs/model-format.md#diagram-layout)
 
 ## 验证和兼容性
 
