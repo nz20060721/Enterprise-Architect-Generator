@@ -6,6 +6,8 @@
 
 [快速开始](#快速开始) · [源码建模](#源码建模) · [七种 UML 图](#成果展示) · [增量更新](#增量更新) · [Agent 与 MCP](#agent-与-mcp) · [English](README.md)
 
+[v0.8.0 发布页](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.8.0) · [Java ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip) · [JAR](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator.jar) · [Windows x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-windows-x64.zip) · [Linux x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-linux-x64.tar.gz) · [macOS ARM64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-macos-arm64.tar.gz) · [Python SDK](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea_generator-0.8.0-py3-none-any.whl) · [SHA-256](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/SHA256SUMS.txt)
+
 <img src="docs/images/code-to-model.png" alt="从源码和 JSON 生成可编辑的 UML 工程，支持 EAP、QEA 和 QEAX" width="920">
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
@@ -18,7 +20,9 @@
 
 ## 快速开始
 
-用 Java 17 或更高版本运行 [v0.7.0 下载包](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.7.0/EA-Generator-0.7.0-bin.zip)。解压后，先验证内置的汽车售后服务模型。准备自己的[空白 EA 模板](docs/usage.zh-CN.md#准备空白模板)，关闭 EA，再生成工程。
+原生程序可独立运行。Python SDK 需要单独安装原生程序或配置 JAR。源码解析器的依赖见[配置说明](docs/code-to-model.md)。
+
+使用 Java 17 或更高版本运行 [v0.8.0 下载包](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip)。解压后，先验证内置的汽车售后服务模型。准备自己的[空白 EA 模板](docs/usage.zh-CN.md#准备空白模板)，关闭 EA，再生成工程。
 
 ```sh
 java -jar ea-generator.jar validate examples/dealership-service.json --json
@@ -50,15 +54,14 @@ java -jar ea-generator.jar inspect dealership.qea --json
 
 ## 源码建模
 
-**以下示例使用当前分支的源码构建。** v0.7.0 发布包支持 Java、Python、TypeScript 和 JavaScript 的类图与组件图。当前分支增加了 C#、C++、Go、Rust，支持静态调用链、时序图、活动图、Maven 直接依赖和 Compose 部署图。
+v0.8.0 支持 Java、Python、TypeScript、JavaScript、C#、C++、Go 和 Rust。可以从源码提取类、组件、静态调用链和控制流，读取 Maven 直接依赖，并从 Compose 文件生成部署图。
 
-用 JDK 17 和 Maven 构建。将 `EA_GENERATOR_PYTHON` 指向项目目录之外的可信 Python 3.12 环境。下面的[示例](examples/source/behavior)包含 Java 类、枚举、记录、Maven 和 Compose 配置。
+使用下载包中的 JAR 和 JDK 17。将 `EA_GENERATOR_PYTHON` 指向项目目录之外的可信 Python 3.12 环境。下面的[示例](examples/source/behavior/Sample.java)包含 Java 类、枚举、记录、Maven 和 Compose 配置。
 
 ```sh
 python -m pip install --only-binary=:all: -r tools/source-parsers.txt
-mvn clean verify
-java -jar target/ea-generator.jar analyze examples/source/behavior --language java --output model.json --json
-java -jar target/ea-generator.jar generate model.json --template blank.qea --output library.qea
+java -jar ea-generator.jar analyze examples/source/behavior --language java --output model.json --json
+java -jar ea-generator.jar generate model.json --template blank.qea --output library.qea
 ```
 
 | 调用路径 | 条件分支 |
@@ -75,12 +78,12 @@ EA 17 试用版导出的图片带有原生水印。分析结果包含调用位�
 
 ## 增量更新
 
-[共享模型](examples/shared-library.json)中的 Book 只定义一次。两个图引用同一个 EA GUID，可以各自调整位置。用 `--layout-from` 复用布局，或在 EA 关闭后预览结构变更。当前分支支持 Jet 4 EAP、QEA 和 QEAX 的 IR v2 更新。
+[共享模型](examples/shared-library.json)中的 Book 只定义一次。两个图引用同一个 EA GUID，可以各自调整位置。用 `--layout-from` 复用布局，或在 EA 关闭后预览结构变更。v0.8.0 支持 Jet 4 EAP、QEA 和 QEAX 的 IR v2 更新。
 
 ```sh
-java -jar target/ea-generator.jar sync examples/source/behavior --language java --baseline model.json --project library.qea --dry-run --json > preview.json
-java -jar target/ea-generator.jar update library.qea preview.json --backup before.qea --json > receipt.json
-java -jar target/ea-generator.jar rollback library.qea receipt.json --backup before-rollback.qea --json
+java -jar ea-generator.jar sync examples/source/behavior --language java --baseline model.json --project library.qea --dry-run --json > preview.json
+java -jar ea-generator.jar update library.qea preview.json --backup before.qea --json > receipt.json
+java -jar ea-generator.jar rollback library.qea receipt.json --backup before-rollback.qea --json
 ```
 
 修改示例源码后先预览。只有预览包含补丁时才执行更新。改名、移动、删除和冲突通过 `--review` 明确处理。保留备份和回执。用 Bash 或 PowerShell 7+ 保存 UTF-8 JSON。
@@ -137,6 +140,6 @@ java -jar ea-generator.jar generate examples/layout-comparison.json --template b
 
 ## 验证和兼容性
 
-EA 12 实测打开 Jet 4 EAP，EA 17 实测打开 QEA 和 QEAX。当前分支的新增能力已在 Windows x64 上验证。Eclipse UML2 5 的 XMI 往返要求保留生成器扩展。模板由用户自行准备。
+EA 12 实测打开 Jet 4 EAP，EA 17 实测打开 QEA 和 QEAX。Windows x64、Linux x64 和 macOS ARM64 的测试范围见实测记录。Eclipse UML2 5 的 XMI 往返要求保留生成器扩展。模板由用户自行准备。
 
 [实测记录](docs/ea070-compatibility.md) · [技术说明](docs/technical.zh-CN.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方授权](THIRD-PARTY-NOTICES.txt)

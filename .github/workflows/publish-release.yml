@@ -98,7 +98,7 @@ jobs:
             cp "$stage/$platform/$asset" "$out/"
           done
           cp LICENSE THIRD-PARTY-NOTICES.txt "$out/"
-          # Preserve the convenient Java ZIP, with tracked examples and notices only.
+          # Preserve the convenient Java ZIP, with tracked documentation, examples and notices.
           export RELEASE_OUT="$out"
           python3 - <<'PY'
           import os, subprocess, zipfile
@@ -107,11 +107,11 @@ jobs:
           version = os.environ['TAG'][1:]
           with zipfile.ZipFile(out / f'EA-Generator-{version}-bin.zip', 'w', zipfile.ZIP_DEFLATED) as bundle:
               bundle.write(out / 'ea-generator.jar', 'ea-generator.jar')
-              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd'):
+              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd', 'AGENTS.md', 'CHANGELOG.md', 'tools/source-parsers.txt', 'src/main/resources/schema/ea-generator.schema.json'):
                   bundle.write(name)
-              tracked = subprocess.check_output(['git','ls-files','-z','examples']).decode().split('\0')
+              tracked = subprocess.check_output(['git','ls-files','-z','examples','docs']).decode().split('\0')
               for name in tracked:
-                  if name and Path(name).suffix.lower() in {'.json', '.py', '.ts', '.js', '.java'}:
+                  if name and Path(name).suffix.lower() in {'.json', '.py', '.ts', '.js', '.java', '.xml', '.yaml', '.png', '.md'}:
                       bundle.write(name)
           PY
           (cd "$out" && sha256sum -- * > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt)
@@ -135,24 +135,29 @@ jobs:
           cat >> "$notes" <<EOF
           ### Download and verification
           - Java binary ZIP or standalone JAR (Java 17+); Python wheel uses an installed native engine or explicit JAR fallback.
-          - Experimental standalone executables: Windows x64, Linux x64, macOS ARM64. Native source parsers still require their documented trusted runtimes; Java analysis needs the full JDK/JAR.
+          - Experimental standalone executables: Windows x64, Linux x64, macOS ARM64. Native source parsers still require their documented trusted runtimes; Native Java uses Tree-sitter through Python. The JAR uses a full JDK for Java analysis.
           - All assets are covered by \`SHA256SUMS.txt\`. Native images are unsigned / not Apple-notarized. No EA template is distributed; use your own compatible legal blank template.
           - Tested source commit: \`$SOURCE_SHA\`; release target: \`$GITHUB_SHA\` (only release documentation/workflow changes allowed).
           - [Maven CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$MAVEN_RUN) · [Native Image CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN)
-          - [Compatibility evidence and limitations](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea070-compatibility.md). EA 12 optional PNG export remains unverified; Python-source class/component client checks passed on the stated builds.
+          - [Compatibility evidence and limitations](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea070-compatibility.md). EA 12 opened the updated Jet 4 project and exported PNG. EA 17 opened the Java self-analysis and activated all seven sample diagrams.
           EOF
           gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG — Code to Model" --notes-file "$notes" --draft
-          # Confirm exact names and sizes from GitHub before making the release public.
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > "$RUNNER_TEMP/release-assets.json"
+          # Confirm exact names, sizes and digests from GitHub before making the release public.
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --slurp > "$RUNNER_TEMP/release-assets.json"
           export RELEASE_OUT="$out"
           python3 - "$RUNNER_TEMP/release-assets.json" <<'PY'
-          import json, os, sys
+          import hashlib, json, os, sys
           from pathlib import Path
-          result = json.loads(Path(sys.argv[1]).read_text())
+          pages = json.loads(Path(sys.argv[1]).read_text())
+          result, = [release for page in pages for release in page if release['tag_name'] == os.environ['TAG']]
           expected = {p.name: p.stat().st_size for p in Path(os.environ['RELEASE_OUT']).iterdir() if p.is_file()}
           actual = {a['name']: a['size'] for a in result['assets']}
-          if not result['isDraft'] or actual != expected:
+          if not result['draft'] or actual != expected:
               raise SystemExit(f'Release asset mismatch: {actual!r} != {expected!r}')
+          for asset in result['assets']:
+              file = Path(os.environ['RELEASE_OUT']) / asset['name']
+              if asset.get('digest') != 'sha256:' + hashlib.sha256(file.read_bytes()).hexdigest():
+                  raise SystemExit(f"Release digest mismatch: {file.name}")
           PY
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets

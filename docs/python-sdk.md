@@ -1,10 +1,10 @@
 # Enterprise-Architect-Generator Python SDK
 
-The 0.7 SDK is a typed, pure-Python wrapper around the project's machine-readable CLI. No Java APIs, native database substitutes, EA installation or unverified binary downloads are hidden in the package. Native executables are separate platform-specific artifacts; this wheel does not bundle them. Python 3.7+ is supported by the SDK; newer source syntax requires a corresponding CPython parser.
+The 0.8 SDK is a typed, pure-Python wrapper around the project's machine-readable CLI. No Java APIs, native database substitutes, EA installation or unverified binary downloads are hidden in the package. Native executables are separate platform-specific artifacts; this wheel does not bundle them. Python 3.7+ is supported by the SDK; newer source syntax requires a corresponding CPython parser.
 
 ```sh
 python -m pip wheel --no-deps -w dist .
-python -m pip install dist/ea_generator-0.7.0-py3-none-any.whl
+python -m pip install dist/ea_generator-0.8.0-py3-none-any.whl
 ```
 
 Install a verified platform binary separately, or configure your built JAR. The SDK searches absolute PATH entries for `ea-gen`/`ea-generator` (with `.exe` on Windows) or uses the explicitly configured `EA_GENERATOR_NATIVE`. Set `EA_GENERATOR_JAR` to an absolute JAR path for fallback; `EA_GENERATOR_JAVA` or `JAVA_HOME` identifies the JVM. A JAR fallback emits a warning. A configured broken native executable raises an error rather than silently switching to another backend. Capability negotiation checks API, version and runtime kind. No execution of a binary from an analyzed directory is intended; only use trusted executable paths.

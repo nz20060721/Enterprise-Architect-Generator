@@ -20,7 +20,7 @@ import static io.eagenerator.CliFailure.Code.*;
 
 public final class Main {
     private static final int API_VERSION = 1;
-    static final String VERSION = "0.7.0";
+    static final String VERSION = "0.8.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
             java -jar ea-generator.jar analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] [--json]
@@ -316,7 +316,7 @@ public final class Main {
             return Map.of("format", format.id(), "backend", format.backend, "templateRequired", true,
                     "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
                     "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions,
-                    "clientEvidenceScope", "Historical v0.6.0 JAR and v0.7.0 Python-source client evidence. See docs/ea070-compatibility.md.",
+                    "clientEvidenceScope", "EA 12 Jet 4 and EA 17 SQLite client evidence, including Python-source models and Java self-analysis on EA 17. See docs/ea070-compatibility.md.",
                     "operationEvidence", SourceAnalyzer.nativeRuntime() ? Map.of("all", "Unverified") : Map.of("sevenDiagramGeneration", "Verified", "sharedModelEdit", "Verified",
                             "sharedNameMemberAndRectangleUpdate", format == Format.EAP ? "Unsupported" : "Verified",
                             "otherStructuralUpdateAndRollback", "Database-tested",

@@ -1,6 +1,6 @@
 # Enterprise-Architect-Generator
 
-> Generate and inspect native Enterprise Architect projects from JSON and work with them through a Java 17 CLI or MCP.
+> Generate and inspect native Enterprise Architect projects from source code or JSON and work with them through a Java 17 CLI or MCP.
 
 v0.6.0 introduces IR v2 shared elements, package hierarchies and guarded structural changes on QEA/QEAX. IR v1 and legacy use-case JSON remain supported. Discover capabilities via `capabilities --json` and use a compatible blank template for generation.
 
@@ -24,8 +24,8 @@ All seven diagram kinds accept optional `layout` properties. Specify `x` and `y`
 - [Partially pinned example](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/layout-pinned.json)
 - [UML JSON Schema](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/src/main/resources/schema/ea-generator.schema.json)
 
-## v0.7.0 (development)
+## v0.8.0
 
-- Source analysis: `analyze SOURCE --language java|python|typescript|javascript --output NEW.json --json` yields IR v2 class and component views; source graphs are syntax-only, with unresolved diagnostics.
-- Safe source sync: `sync SOURCE --language LANGUAGE --baseline OLD.json --project SYSTEM.qea --dry-run --json`; use existing update/rollback after review. No automatic deletion.
+- Source analysis: `analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust --output NEW.json --json` yields IR v2 class, component, sequence and activity views, plus deployment views from Compose; source graphs are syntax-only, with unresolved diagnostics.
+- Safe source sync: `sync SOURCE --language LANGUAGE --baseline OLD.json --project SYSTEM.qea --dry-run [--review REVIEW.json] --json`; use update/rollback after review. Jet 4 EAP, QEA and QEAX support IR v2 updates.
 - [Code to Model](docs/code-to-model.md), [Python SDK](docs/python-sdk.md), [Native Image](docs/native-build.md), [verification](docs/ea070-compatibility.md).

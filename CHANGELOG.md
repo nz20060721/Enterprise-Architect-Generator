@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - Source modeling and interoperability
 
 - Add static call sites, sequence paths and activity flows, direct Maven dependencies and Compose deployments.
 - Add C#, C++, Go and Rust adapters, native Java parsing with Tree-sitter, EA enumerations and record stereotypes.

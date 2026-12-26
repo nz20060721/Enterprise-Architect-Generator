@@ -70,7 +70,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ea-native-') as directory:
         tmp = Path(directory)
         caps = call('capabilities')
-        assert caps['version'] == '0.7.0'
+        assert caps['version'] == '0.8.0'
         assert caps['runtime']['kind'] == ('jvm' if args.trace or args.jar else 'native-image')
         assert 'schema' in call('capabilities', '--schema')
         for language in ('python', 'typescript'):
