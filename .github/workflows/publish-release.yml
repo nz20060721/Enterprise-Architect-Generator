@@ -1,24 +1,8 @@
 name: Publish verified release
 
 on:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag (vX.Y.Z)
-        required: true
-        type: string
-      source_sha:
-        description: Exact successfully tested PR head SHA
-        required: true
-        type: string
-      maven_run:
-        description: Successful Maven CI workflow run ID
-        required: true
-        type: string
-      native_run:
-        description: Successful Native Image workflow run ID
-        required: true
-        type: string
+  push:
+    branches: [publish/v0.8.0]
 
 permissions:
   contents: write
@@ -30,18 +14,20 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/publish/v0.8.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
-      SOURCE_SHA: ${{ inputs.source_sha }}
-      MAVEN_RUN: ${{ inputs.maven_run }}
-      NATIVE_RUN: ${{ inputs.native_run }}
+      TAG: v0.8.0
+      RELEASE_SHA: c4ebfe9a9596e3e6a89934b48b8c5147ad54416b
+      SOURCE_SHA: 45fe8e3ba541c72377c30d1782555c4e0e2c8e13
+      MAVEN_RUN: "51953385724"
+      NATIVE_RUN: "51953385734"
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
       - name: Verify release provenance
@@ -51,14 +37,16 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$MAVEN_RUN" =~ ^[0-9]+$ && "$NATIVE_RUN" =~ ^[0-9]+$ ]]
-          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          [[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]]
+          git merge-base --is-ancestor "$RELEASE_SHA" refs/remotes/origin/main
+          git merge-base --is-ancestor "$SOURCE_SHA" "$RELEASE_SHA"
           # The release commit may add documentation or this publisher, never untested engine code.
           while IFS= read -r path; do
             case "$path" in
               ''|README.md|README.zh-CN.md|CHANGELOG.md|docs/ea070-compatibility.md|.github/workflows/publish-release.yml) ;;
               *) echo "Untested release change: $path" >&2; exit 1 ;;
             esac
-          done < <(git diff --name-only "$SOURCE_SHA" "$GITHUB_SHA")
+          done < <(git diff --name-only "$SOURCE_SHA" "$RELEASE_SHA")
           version="${TAG#v}"
           grep -Fq "<version>$version</version>" pom.xml
           grep -Fxq "version = $version" setup.cfg
@@ -137,11 +125,11 @@ jobs:
           - Java binary ZIP or standalone JAR (Java 17+); Python wheel uses an installed native engine or explicit JAR fallback.
           - Experimental standalone executables: Windows x64, Linux x64, macOS ARM64. Native source parsers still require their documented trusted runtimes; Native Java uses Tree-sitter through Python. The JAR uses a full JDK for Java analysis.
           - All assets are covered by \`SHA256SUMS.txt\`. Native images are unsigned / not Apple-notarized. No EA template is distributed; use your own compatible legal blank template.
-          - Tested source commit: \`$SOURCE_SHA\`; release target: \`$GITHUB_SHA\` (only release documentation/workflow changes allowed).
+          - Tested source commit: \`$SOURCE_SHA\`; release target: \`$RELEASE_SHA\` (only release documentation/workflow changes allowed).
           - [Maven CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$MAVEN_RUN) · [Native Image CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN)
-          - [Compatibility evidence and limitations](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea070-compatibility.md). EA 12 opened the updated Jet 4 project and exported PNG. EA 17 opened the Java self-analysis and activated all seven sample diagrams.
+          - [Compatibility evidence and limitations](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_SHA/docs/ea070-compatibility.md). EA 12 opened the updated Jet 4 project and exported PNG. EA 17 opened the Java self-analysis and activated all seven sample diagrams.
           EOF
-          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG — Code to Model" --notes-file "$notes" --draft
+          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --title "$TAG — Code to Model" --notes-file "$notes" --draft
           # Confirm exact names, sizes and digests from GitHub before making the release public.
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --slurp > "$RUNNER_TEMP/release-assets.json"
           export RELEASE_OUT="$out"
