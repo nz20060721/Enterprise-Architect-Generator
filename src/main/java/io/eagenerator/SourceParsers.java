@@ -39,20 +39,47 @@ final class SourceParsers {
         if (!p.isAbsolute() || !Files.isRegularFile(p)) throw new CliFailure(UNSUPPORTED_FEATURE, "EA_GENERATOR_BABEL must be an absolute parser file path.");
         return p.toRealPath();
     }
+    static Map<String, Object> capability(String language) {
+        return Map.of("available", available(language), "parser", "Tree-sitter " + language);
+    }
+
+    private static boolean tree(String language) {
+        return !Set.of("python", "javascript", "typescript").contains(language);
+    }
+
     static boolean available(String language) {
         try {
+            if (language.equals("compose")) return probePython("import yaml");
+            if (tree(language)) {
+                String module = language.equals("csharp") ? "c_sharp" : language;
+                return probePython("import tree_sitter, tree_sitter_" + module);
+            }
             if (language.equals("python")) executable("EA_GENERATOR_PYTHON", "python3", "python");
             else { executable("EA_GENERATOR_NODE", "node"); babel(); }
             return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch (IOException | RuntimeException e) { return false; }
     }
 
+    private static boolean probePython(String imports) throws IOException, InterruptedException {
+        Path runtime = executable("EA_GENERATOR_PYTHON", "python3", "python");
+        var probe = new ProcessBuilder(runtime.toString(), "-I", "-c", imports)
+                .redirectError(ProcessBuilder.Redirect.DISCARD).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        try {
+            return probe.waitFor(3, TimeUnit.SECONDS) && probe.exitValue() == 0;
+        } finally {
+            if (probe.isAlive()) probe.destroyForcibly();
+        }
+    }
+
     static ObjectNode parse(String language, List<SourceAnalyzer.Source> sources, Path root) throws IOException {
-        boolean python = language.equals("python");
+        boolean python = language.equals("python") || tree(language);
         Path runtime = python ? executable("EA_GENERATOR_PYTHON", "python3", "python") : executable("EA_GENERATOR_NODE", "node");
         Path parser = python ? null : babel();
         if (runtime.startsWith(root) || parser != null && parser.startsWith(root)) throw new CliFailure(UNSUPPORTED_FEATURE, "Parser runtimes must be installed outside the analyzed source root.");
-        String resource = python ? "/source/python_ast.py" : "/source/babel_ast.cjs";
+        String resource = language.equals("compose") ? "/source/compose.py" : tree(language) ? "/source/tree_ast.py" : python ? "/source/python_ast.py" : "/source/babel_ast.cjs";
         Path temporary = Files.createTempDirectory("ea-source-");
         Path script = temporary.resolve(python ? "parser.py" : "parser.cjs"), input = temporary.resolve("input.json"),
                 output = temporary.resolve("output.json"), error = temporary.resolve("stderr.txt");
@@ -66,7 +93,8 @@ final class SourceParsers {
             var request = JSON.createArrayNode();
             for (var s : sources) request.addObject().put("path", s.path()).put("text", s.text());
             JSON.writeValue(input.toFile(), request);
-            List<String> command = python ? List.of(runtime.toString(), "-I", "-S", script.toString())
+            List<String> command = tree(language) ? List.of(runtime.toString(), "-I", script.toString(), language)
+                    : python ? List.of(runtime.toString(), "-I", "-S", script.toString())
                     : List.of(runtime.toString(), "--max-old-space-size=256", script.toString(), parser.toString(), language);
             var builder = new ProcessBuilder(command).directory(temporary.toFile()).redirectInput(input.toFile()).redirectOutput(output.toFile()).redirectError(error.toFile());
             builder.environment().keySet().removeIf(k -> k.toUpperCase(Locale.ROOT).startsWith("PYTHON") || k.toUpperCase(Locale.ROOT).startsWith("NODE_"));
@@ -82,6 +110,7 @@ final class SourceParsers {
                 throw new CliFailure(INVALID_MODEL, "Source parser failed: " + detail.substring(0, Math.min(detail.length(), 1200)));
             }
             if (!(JSON.readTree(output.toFile()) instanceof ObjectNode tree)) throw new IOException("Invalid parser response.");
+            if (tree.has("missing")) throw new CliFailure(UNSUPPORTED_FEATURE, tree.path("missing").asText());
             if (tree.has("error")) throw new CliFailure(INVALID_MODEL, tree.path("error").asText());
             return tree;
         } catch (InterruptedException ex) {

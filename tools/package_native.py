@@ -24,6 +24,7 @@ def main():
         raise SystemExit('This exact executable has not passed the native smoke test.')
     target.mkdir(parents=True, exist_ok=True)
     assets = [(file, file.name) for file in (binary, root / 'LICENSE', root / 'THIRD-PARTY-NOTICES.txt', root / 'docs' / 'native-build.md', marker)]
+    assets.append((root / 'tools' / 'source-parsers.txt', 'tools/source-parsers.txt'))
     # The native archive has no readable JAR metadata; include its actual license resources.
     license_dir = root / 'target' / 'native-licenses'
     license_dir.mkdir(exist_ok=True)

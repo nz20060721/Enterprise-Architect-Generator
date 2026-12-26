@@ -23,8 +23,8 @@ public final class Main {
     static final String VERSION = "0.7.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
-            java -jar ea-generator.jar analyze SOURCE --language java|python|typescript|javascript [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] [--json]
-            java -jar ea-generator.jar sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run [--exclude GLOB] [--max-files N] [--json]
+            java -jar ea-generator.jar analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] [--json]
+            java -jar ea-generator.jar sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run [--review REVIEW.json] [--exclude GLOB] [--max-files N] [--json]
             java -jar ea-generator.jar validate MODEL.json [--json]
             java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--layout-from PREVIOUS] [--json]
             java -jar ea-generator.jar generate MODEL.json BASE PROJECT [--json]
@@ -156,7 +156,7 @@ public final class Main {
                 dryRun = true; continue;
             }
             if (!List.of("--language", "--project-id", "--exclude", "--max-files").contains(flag)
-                    && !(sync ? List.of("--baseline", "--project").contains(flag) : flag.equals("--output"))) throw usage("Unknown source option: " + flag);
+                    && !(sync ? List.of("--baseline", "--project", "--review").contains(flag) : flag.equals("--output"))) throw usage("Unknown source option: " + flag);
             if (++i >= words.size() || words.get(i).startsWith("--")) throw usage("Missing value for " + flag);
             if (flag.equals("--exclude")) exclude.add(words.get(i));
             else if (values.putIfAbsent(flag, words.get(i)) != null) throw usage("Duplicate " + flag);
@@ -176,7 +176,8 @@ public final class Main {
         }
         var result = SourceAnalyzer.analyze(input, new SourceAnalyzer.Options(values.get("--language"), namespace, exclude, maximum));
         if (sync) {
-            var preview = SourceSync.preview(Path.of(values.get("--project")), baseline, result.model());
+            var review = values.containsKey("--review") ? ModelInput.JSON.readTree(Path.of(values.get("--review")).toFile()) : null;
+            var preview = SourceSync.preview(Path.of(values.get("--project")), baseline, result.model(), review);
             preview.set("analysis", ModelInput.JSON.valueToTree(result));
             return structured(preview);
         }
@@ -315,10 +316,10 @@ public final class Main {
             return Map.of("format", format.id(), "backend", format.backend, "templateRequired", true,
                     "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
                     "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions,
-                    "clientEvidenceScope", "Historical v0.6.0 JAR evidence; source-generated client open/edit/reopen in v0.7.0 unverified.",
+                    "clientEvidenceScope", "Historical v0.6.0 JAR and v0.7.0 Python-source client evidence. See docs/ea070-compatibility.md.",
                     "operationEvidence", SourceAnalyzer.nativeRuntime() ? Map.of("all", "Unverified") : Map.of("sevenDiagramGeneration", "Verified", "sharedModelEdit", "Verified",
                             "sharedNameMemberAndRectangleUpdate", format == Format.EAP ? "Unsupported" : "Verified",
-                            "otherStructuralUpdateAndRollback", format == Format.EAP ? "Unsupported" : "Database-tested",
+                            "otherStructuralUpdateAndRollback", "Database-tested",
                             "otherClientBuilds", "Unverified"));
         }).toList();
         Map<String, Integer> errorCodes = new LinkedHashMap<>();

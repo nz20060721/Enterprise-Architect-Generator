@@ -18,6 +18,7 @@ function moduleTarget(current, request) {
 }
 function dotted(node) {
     if (!node) return null;
+    if (node.type === 'ThisExpression') return 'this';
     if (node.type === 'Identifier') return node.name;
     if (node.type === 'TSQualifiedName') {
         const left = dotted(node.left), right = dotted(node.right);
@@ -30,6 +31,64 @@ function dotted(node) {
     return null;
 }
 function line(node) { return node.loc?.start.line || 0; }
+function flow(body) {
+    const events = [];
+    const emit = (node, kind, name, extra = {}) => events.push({kind, name, line: line(node), ...extra});
+    function visit(node) {
+        if (!node) return;
+        switch (node.type) {
+            case 'BlockStatement':
+                node.body.forEach(visit);
+                break;
+            case 'ReturnStatement':
+                visit(node.argument);
+                emit(node, 'return', 'return');
+                break;
+            case 'IfStatement': case 'WhileStatement': case 'ForStatement': case 'ForOfStatement':
+                visit(node.init);
+                visit(node.test || node.right);
+                emit(node, node.type === 'IfStatement' ? 'if' : 'loop', dotted(node.test) || 'condition');
+                visit(node.consequent || node.body);
+                visit(node.update);
+                if (node.alternate) {
+                    emit(node, 'else', 'else');
+                    visit(node.alternate);
+                }
+                emit(node, 'end', 'end');
+                break;
+            case 'VariableDeclaration':
+                for (const field of node.declarations) {
+                    visit(field.init);
+                    const type = field.init?.type === 'NewExpression' ? dotted(field.init.callee) : annotation(field.id.typeAnnotation);
+                    if (field.id.name) emit(field, 'local', field.id.name, {type});
+                }
+                break;
+            case 'CallExpression': {
+                visit(node.callee);
+                node.arguments.forEach(visit);
+                const target = dotted(node.callee);
+                const parts = target ? target.split('.') : ['?', 'dynamic'];
+                const name = parts.pop();
+                emit(node, 'call', name, {receiver: parts.join('.'), arity: node.arguments.some(a => a.type === 'SpreadElement') ? -1 : node.arguments.length});
+                break;
+            }
+            case 'ExpressionStatement': visit(node.expression); break;
+            case 'AssignmentExpression':
+                visit(node.right);
+                emit(node, 'action', dotted(node.left) || 'assign');
+                break;
+            case 'AwaitExpression': case 'UnaryExpression': case 'UpdateExpression': visit(node.argument); break;
+            case 'BinaryExpression': visit(node.left); visit(node.right); break;
+            case 'NewExpression': node.arguments.forEach(visit); break;
+            case 'MemberExpression': visit(node.object); break;
+            case 'Identifier': case 'ThisExpression': case 'StringLiteral': case 'BooleanLiteral':
+            case 'NumericLiteral': case 'NullLiteral': case 'EmptyStatement': break;
+            default: emit(node, 'unsupported', node.type);
+        }
+    }
+    visit(body);
+    return events;
+}
 function cleanName(node) {
     if (node?.type === 'Identifier' || node?.type === 'PrivateName') return node.name || '#' + node.id.name;
     if (node?.type === 'StringLiteral') return node.value;
@@ -85,7 +144,8 @@ function parseSource(source) {
             const name = cleanName(field.key || field.id);
             if (!name || field.computed) continue;
             if (['ClassProperty', 'ClassPrivateProperty', 'TSPropertySignature', 'TSEnumMember'].includes(field.type)) {
-                attrs.set(name, {name, type: kind === 'enum' ? record.name : annotation(field.typeAnnotation), line: line(field)});
+                const inferred = field.value?.type === 'NewExpression' ? dotted(field.value.callee) : null;
+                attrs.set(name, {name, type: kind === 'enum' ? record.name : inferred || annotation(field.typeAnnotation), line: line(field)});
                 typeRefs(field.typeAnnotation);
             } else if (['ClassMethod', 'ClassPrivateMethod', 'TSDeclareMethod', 'TSMethodSignature'].includes(field.type)) {
                 const parameters = [];
@@ -100,7 +160,7 @@ function parseSource(source) {
                     typeRefs(p.typeAnnotation);
                 }
                 const returned = field.returnType || field.typeAnnotation;
-                record.operations.push({name, type: field.kind === 'constructor' ? 'void' : annotation(returned), line: line(field), parameters});
+                record.operations.push({name, type: field.kind === 'constructor' ? 'void' : annotation(returned), line: line(field), parameters, flow: flow(field.body)});
                 typeRefs(returned);
                 if (field.kind === 'constructor') for (const p of field.params || []) if (p.type === 'TSParameterProperty') {
                     const arg = p.parameter.type === 'AssignmentPattern' ? p.parameter.left : p.parameter;

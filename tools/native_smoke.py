@@ -78,8 +78,34 @@ def main():
             analysis = call('analyze', ROOT / 'examples/source' / language, '--language', language, '--output', analyzed)
             assert len(analysis['model']['elements']) == 4
             call('validate', analyzed)
-        if args.native:
-            call('analyze', ROOT / 'examples/source/java', '--language', 'java', error='UNSUPPORTED_FEATURE')
+        java = call('analyze', ROOT / 'examples/source/java', '--language', 'java')
+        assert any(d['kind'] == 'class' for d in java['model']['diagrams'])
+        sample = tmp / 'Sample.java'
+        sample.write_text('record Item(int id) {} enum State { OPEN } class Service { void save() {} '
+                          'void run() { save(); } void check(boolean valid) { if (valid) { run(); } } }', encoding='utf-8')
+        (tmp / 'pom.xml').write_text('<project><groupId>io.test</groupId><artifactId>sample</artifactId></project>', encoding='utf-8')
+        (tmp / 'compose.yaml').write_text('services:\n  app:\n    image: example/app\n', encoding='utf-8')
+        behavior = call('analyze', tmp, '--language', 'java')
+        assert {d['kind'] for d in behavior['model']['diagrams']} == {'class', 'component', 'sequence', 'activity', 'deployment'}
+        assert len(behavior['calls']) == 2
+        assert {'record', 'enumeration'} <= {e['kind'] for e in behavior['model']['elements']}
+        flow_model = tmp / 'behavior.json'
+        flow_project = tmp / 'behavior.qea'
+        call('analyze', ROOT / 'examples/source/behavior', '--language', 'java', '--output', flow_model)
+        call('generate', flow_model, '--template', FIXTURES / 'blank.qea', '--output', flow_project)
+        report = call('check', flow_project)
+        assert report['valid'], report
+        # Force an overlap to exercise serialization of nonempty layout diagnostics.
+        overlap = behavior['model']
+        view = next(d for d in overlap['diagrams'] if d['kind'] == 'class')
+        for placement in view['placements'][:2]:
+            placement['layout'] = {'x': 100, 'y': 100}
+        save(flow_model, overlap)
+        overlap_project = tmp / 'overlap.qea'
+        call('generate', flow_model, '--template', FIXTURES / 'blank.qea', '--output', overlap_project)
+        issues = call('check', overlap_project)['layoutIssues']
+        assert issues and set(issues[0]) == {'code', 'diagram', 'ids'}
+        assert len(call('query', flow_project)['model']['diagrams']) == 7
         source = tmp / 'python.json'
         for ext in ('eap', 'qea', 'qeax'):
             project = tmp / ('中文 ' + ext + '.' + ext)
@@ -93,19 +119,18 @@ def main():
             call('export', project)
             call('export', project, '--ir-v2')
             assert call('check', project)['valid']
-            if ext != 'eap':
-                desired = tmp / ('desired-' + ext + '.json')
-                current['elements'][0]['notes'] = 'Updated by smoke test'
-                save(desired, current)
-                diff = call('diff', project, desired)
-                patch = tmp / ('patch-' + ext + '.json')
-                save(patch, diff['patch'])
-                assert call('update', project, patch, '--dry-run')['dryRun']
-                backup = tmp / ('backup.' + ext)
-                receipt = tmp / ('receipt-' + ext + '.json')
-                save(receipt, call('update', project, patch, '--backup', backup))
-                call('rollback', project, receipt, '--backup', tmp / ('undo.' + ext))
-                assert call('diff', project, backup)['equal']
+            desired = tmp / ('desired-' + ext + '.json')
+            current['elements'][0]['notes'] = 'Updated by smoke test'
+            save(desired, current)
+            diff = call('diff', project, desired)
+            patch = tmp / ('patch-' + ext + '.json')
+            save(patch, diff['patch'])
+            assert call('update', project, patch, '--dry-run')['dryRun']
+            backup = tmp / ('backup.' + ext)
+            receipt = tmp / ('receipt-' + ext + '.json')
+            save(receipt, call('update', project, patch, '--backup', backup))
+            call('rollback', project, receipt, '--backup', tmp / ('undo.' + ext))
+            assert call('diff', project, backup)['equal']
         xmi = tmp / 'model.xmi'
         call('xmi-export', source, xmi)
         assert call('xmi-import', xmi)['irVersion'] == 2

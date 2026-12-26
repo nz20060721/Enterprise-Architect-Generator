@@ -129,9 +129,10 @@ final class RepositoryModel {
         } else {
             for (String candidate : diagram.elementKinds) {
                 var nativeType = NativeUml.node(diagram, candidate);
-                if (nativeType.name().equals(type) && nativeType.subtype() == subtype) kind = candidate;
+                if (nativeType.name().equals(type) && nativeType.subtype() == subtype && !"record".equals(candidate)) kind = candidate;
             }
         }
+        if (CLASS.equals(kind) && "record".equalsIgnoreCase(text(object, "stereotype"))) kind = "record";
         if (kind == null) throw unsupported("Unsupported EA element " + type + "/" + subtype);
         List<Attribute> fields = ordered(attributes.getOrDefault(id, List.of()), "pos").stream()
                 .map(field -> new Attribute(text(field, "name"), text(field, "type"))).toList();

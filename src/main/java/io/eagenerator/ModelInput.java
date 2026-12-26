@@ -144,6 +144,9 @@ final class ModelInput {
             validateLayoutBounds(element, elementPath + "/layout");
             JsonNode fields = input.path("elements").get(i);
             if (kind != DiagramKind.ACTIVITY_DIAGRAM) rejectFields(fields, elementPath, List.of("lane"));
+            if (!shared && Set.of("enumeration", "record").contains(element.kind())) {
+                throw invalid(elementPath + "/kind", "Use IR v2 for enumeration and record.");
+            }
             if (kind == DiagramKind.CLASS_DIAGRAM || shared && INTERFACE.equals(element.kind())) {
                 validateMembers(element, elementPath);
             } else {
@@ -323,7 +326,7 @@ final class ModelInput {
                     rejectFields(originalLinks.get(i), at, List.of("name", "sourceMultiplicity", "targetMultiplicity"));
                 }
                 case CLASS_DIAGRAM -> {
-                    if ("realization".equals(link.type()) && (!CLASS.equals(from) || !INTERFACE.equals(to))) {
+                    if ("realization".equals(link.type()) && (!Set.of(CLASS, "record", "enumeration").contains(from) || !INTERFACE.equals(to))) {
                         throw invalid(at, "realization requires a class and target interface.");
                     }
                     if ("generalization".equals(link.type()) && !from.equals(to)) throw invalid(at, "generalization requires classifiers of the same kind.");

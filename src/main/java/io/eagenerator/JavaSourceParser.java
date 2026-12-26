@@ -63,7 +63,7 @@ final class JavaSourceParser {
         @Override public CharSequence getCharContent(boolean ignoreEncodingErrors) { return content; }
     }
 
-    private static int line(Tree node, CompilationUnitTree unit, Trees trees) {
+    static int line(Tree node, CompilationUnitTree unit, Trees trees) {
         long pos = trees.getSourcePositions().getStartPosition(unit, node);
         return pos < 0 ? 0 : (int) unit.getLineMap().getLineNumber(pos);
     }
@@ -85,6 +85,12 @@ final class JavaSourceParser {
             if (member instanceof ClassTree nested) { classifier(nested, symbol, unit, tree, trees); continue; }
             if (member instanceof VariableTree var) {
                 if (var.getType() == null) continue;
+                if (kind.equals("enum") && var.getInitializer() instanceof NewClassTree
+                        && var.getType().toString().equals(name)) {
+                    t.withArray("attributes").addObject().put("name", var.getName().toString()).put("type", name).put("line", line(var, tree, trees));
+                    continue;
+                }
+                if (kind.equals("enum")) continue;
                 t.withArray("attributes").addObject().put("name", var.getName().toString()).put("type", var.getType().toString()).put("line", line(var, tree, trees));
                 references(t, var.getType());
             } else if (member instanceof MethodTree method) {
@@ -98,6 +104,7 @@ final class JavaSourceParser {
                     references(t, p.getType());
                 }
                 references(t, method.getReturnType());
+                if (method.getBody() != null) new JavaFlow(m, tree, trees).scan(method.getBody(), null);
             }
         }
     }

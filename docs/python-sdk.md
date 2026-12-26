@@ -1,6 +1,6 @@
 # Enterprise-Architect-Generator Python SDK
 
-The 0.7.0 SDK is a typed, pure-Python wrapper around the project's machine-readable CLI. No Java APIs, native database substitutes, EA installation or unverified binary downloads are hidden in the package. Native executables are separate platform-specific artifacts; this wheel does not bundle them. Python 3.7+ is supported by the SDK; newer source syntax requires a corresponding CPython parser.
+The 0.7 SDK is a typed, pure-Python wrapper around the project's machine-readable CLI. No Java APIs, native database substitutes, EA installation or unverified binary downloads are hidden in the package. Native executables are separate platform-specific artifacts; this wheel does not bundle them. Python 3.7+ is supported by the SDK; newer source syntax requires a corresponding CPython parser.
 
 ```sh
 python -m pip wheel --no-deps -w dist .
@@ -25,7 +25,7 @@ print(engine.query("system.eap"))
 
 Use `Project.from_json(path_or_mapping, engine=engine)` for IR v1, v2 or legacy JSON. The public `project.model` dictionary is editable; `validate()` verifies the model. `generate(..., layout_from="prior.qea")` reuses saved positions in a new output file. Select matching legal templates for Jet 4 or SQLite; a renamed SQLite file is not an EAP. EA 12/17 client compatibility evidence is separate from database tests.
 
-`Engine.inspect`, `query`, `check`, `export`, `diff`, `update`, `rollback`, and `run` expose the structured CLI. `Engine.update(project, patch)` defaults to dry-run; supplying a new `backup` path explicitly applies a transaction. `Project.sync_preview(source, language, project)` uses the prior IR and returns a preview and patch but does not apply it. Persist the patch/receipt JSON as needed.
+`Engine.inspect`, `query`, `check`, `export`, `diff`, `update`, `rollback`, and `run` expose the structured CLI. `Engine.update(project, patch)` defaults to dry-run; supplying a new `backup` path explicitly applies a transaction. `Project.sync_preview(source, language, project, review="review.json")` uses the prior IR and an optional review file to preview EAP, QEA or QEAX changes. It returns issues or a patch without applying it. Persist the patch/receipt JSON as needed.
 
 ```python
 try:

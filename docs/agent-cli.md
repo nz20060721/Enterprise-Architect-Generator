@@ -109,7 +109,7 @@ For v0.6.0 structural editing, use `export PROJECT --ir-v2` or `query`, edit the
 
 v0.6.0 结构编辑使用 IR v2 导出、修改完整目标模型并使用 diff 生成版本 2 补丁，沿用下方 update 和 rollback 命令。删除需要显式许可。
 
-Use `update` on a local QEA/QEAX project. It applies a patch for an element’s name or notes, or a diagram’s name. Export the project for `result.revision`, target GUIDs, and existing values. When only supported element fields differ, `diff PROJECT desired.json --json` generates an applicable `result.patch`. Pass the whole diff response as the patch file. Otherwise, write a patch explicitly:
+Use `update` with IR v2 patches on a local EAP/QEA/QEAX project. The legacy field patch below uses QEA/QEAX. It applies a patch for an element’s name or notes, or a diagram’s name. Export the project for `result.revision`, target GUIDs, and existing values. When only supported element fields differ, `diff PROJECT desired.json --json` generates an applicable `result.patch`. Pass the whole diff response as the patch file. Otherwise, write a patch explicitly:
 
 ```json
 {
@@ -134,12 +134,12 @@ java -jar target/ea-generator.jar rollback project.qea receipt.json --backup bef
 
 Save each receipt. The backup path must be new. The revision and expected old values govern both preview and apply. Applying takes a SQLite write transaction, checks the exact resulting rows, runs `quick_check`, and saves a consistent pre-write backup before committing. Unknown rows and fields remain in the project. Rollback applies the inverse edits under the same checks and refuses a stale receipt. Concurrent commits after an export require a fresh export. Close the client before editing to avoid losing any unsaved client changes.
 
-旧版字段补丁接受元素名、元素备注和图名。预览仅读取工程。应用前核对项目修订和字段旧值，在事务中写入，并先保存完整备份。撤销使用应用时生成的回执，修订不符时会拒绝执行。Jet 增量写入仍未支持。
+旧版字段补丁接受元素名、元素备注和图名。预览仅读取工程。应用前核对项目修订和字段旧值，在事务中写入，并先保存完整备份。撤销使用应用时生成的回执，修订不符时会拒绝执行。旧版字段补丁仅支持 SQLite。Jet 4 的 IR v2 结构补丁使用副本验证和原子替换。
 
 ## XMI and MCP
 
 `xmi-import INPUT.xmi` prints portable IR. Use `xmi-export MODEL.json OUTPUT.xmi` or `xmi-export PROJECT OUTPUT.xmi` for the supported [structural XMI subset](model-format.md#xmi-profile). See [MCP](mcp.md) for workspace and tool configuration.
 
-## Code to Model (v0.7.0)
+## Code to Model
 
-`analyze SOURCE --language java|python|typescript|javascript [--output NEW.json] --json` returns IR v2, source symbols and diagnostics. `sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run --json` returns a guarded QEA/QEAX patch preview and never writes the project. See [source analyzer, runtime dependencies, scope and conflict rules](code-to-model.md). Use existing `update` and `rollback` for actual writes. `capabilities.sourceAnalysis` and `runtime` describe backend availability; native builds remain experimental.
+`analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust [--output NEW.json] --json` returns IR v2, source symbols and diagnostics. `sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run [--review REVIEW.json] --json` returns a guarded EAP/QEA/QEAX patch preview and never writes the project. See [source analyzer, runtime dependencies, scope and conflict rules](code-to-model.md). Use existing `update` and `rollback` for actual writes. `capabilities.sourceAnalysis` and `runtime` describe backend availability; native builds remain experimental.

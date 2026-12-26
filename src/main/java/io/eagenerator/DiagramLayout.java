@@ -66,7 +66,7 @@ final class DiagramLayout {
         return switch (element.kind()) {
             case ACTOR -> 90;
             case USE_CASE -> 76;
-            case CLASS -> 70 + 18 * element.memberCount();
+            case CLASS, "enumeration", "record" -> 70 + 18 * element.memberCount();
             case INTERFACE -> 62;
             default -> 78;
         };

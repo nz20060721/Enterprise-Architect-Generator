@@ -374,7 +374,7 @@
       "type": "object", "additionalProperties": false, "required": ["id", "packageId", "kind", "name"],
       "properties": {
         "id": {"$ref": "#/$defs/id"}, "packageId": {"$ref": "#/$defs/id"}, "parent": {"$ref": "#/$defs/id"},
-        "kind": {"enum": ["actor", "useCase", "boundary", "class", "interface", "component", "port", "lifeline", "action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object", "state", "node", "device", "executionEnvironment", "artifact"]},
+        "kind": {"enum": ["actor", "useCase", "boundary", "class", "interface", "enumeration", "record", "component", "port", "lifeline", "action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object", "state", "node", "device", "executionEnvironment", "artifact"]},
         "name": {"$ref": "#/$defs/name"}, "notes": {"type": ["string", "null"]},
         "attributes": {"type": "array", "items": {"$ref": "#/$defs/sharedMember"}},
         "operations": {"type": "array", "items": {"$ref": "#/$defs/sharedOperation"}},

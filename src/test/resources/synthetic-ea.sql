@@ -6,7 +6,7 @@ CREATE TABLE t_package (
     PackageFlags TEXT, BatchSave INTEGER, BatchLoad INTEGER
 );
 CREATE TABLE t_object (
-    Object_ID INTEGER PRIMARY KEY AUTOINCREMENT, Package_ID INTEGER NOT NULL, Object_Type TEXT NOT NULL,
+    Object_ID INTEGER PRIMARY KEY AUTOINCREMENT, Package_ID INTEGER NOT NULL, Object_Type TEXT NOT NULL, Stereotype TEXT,
     Name TEXT NOT NULL, ea_guid TEXT UNIQUE, CreatedDate DATETIME, ModifiedDate DATETIME, TPos INTEGER,
     Diagram_ID INTEGER, ParentID INTEGER, Version TEXT, Phase TEXT, Status TEXT, Scope TEXT, NType INTEGER,
     Classifier INTEGER, Abstract TEXT, Complexity TEXT, GenType TEXT, Backcolor INTEGER, Bordercolor INTEGER,

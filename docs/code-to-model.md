@@ -1,21 +1,36 @@
-# Code to Model — v0.7.0
+# Code to Model
 
-`analyze SOURCE --language LANGUAGE [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] --json` accepts a UTF-8 source file or directory. The JSON result includes `model` (IR v2), `symbols` (stable symbolic IDs, deterministic EA GUIDs, relative paths and source lines), `diagnostics`, `files` and `bytes`. `--output` writes only the reusable IR model, to a new file. Preserve the command response separately to retain the complete member-to-source mapping.
+`analyze SOURCE --language LANGUAGE [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] --json` accepts a UTF-8 source file or directory. The JSON result includes `model` (IR v2), `symbols` (stable symbolic IDs, deterministic EA GUIDs, relative paths and source lines), `diagnostics`, `calls`, `files` and `bytes`. `--output` writes only the reusable IR model, to a new file. Preserve the command response separately to retain the complete member-to-source mapping.
 
 ## Parsers and semantics
 
 | Adapter | Extracted | Runtime required |
 | --- | --- | --- |
-| Java | Named top-level and member classes, interfaces, enums and records, declared members, signatures, extends/implements, explicit imports and named signature types | JAR + full JDK 17+; javac parse only, Java 17 syntax |
-| Python | Named classes, nested classes, bases, annotated class fields, direct constructor assignments, methods and annotations | CPython 3.7+ (use a recent interpreter for newer syntax) |
-| TypeScript | Named classes, interfaces, enums, declared fields, constructor parameter properties, methods, extends/implements, named imports and explicit signature types | Node.js 18+ and trusted `@babel/parser` |
-| JavaScript | Named class declarations, class fields, methods, ES module imports and extends | Same Babel runtime |
+| Java | Classes, interfaces, enums, records, fields, methods, inheritance, imports and explicit signatures | JAR with JDK 17+ (javac), or Native Image with Tree-sitter Java |
+| Python | Classes, nested classes, bases, annotated fields, constructor assignments and methods | CPython 3.7+ |
+| TypeScript / JavaScript | Named classes, fields, methods, imports, inheritance, TypeScript interfaces and enums | Node.js 18+ and trusted Babel |
+| C# | Classes, structs, interfaces, records, enums, methods and properties | Tree-sitter C# |
+| C++ | Named classes, structs, enums, fields, methods and base classes | Tree-sitter C++ |
+| Go | Structs, interfaces and receiver methods | Tree-sitter Go |
+| Rust | Structs, traits, enums, impl methods and explicit trait implementations | Tree-sitter Rust |
 
-Configure `EA_GENERATOR_PYTHON` and `EA_GENERATOR_NODE` as absolute interpreter paths (otherwise absolute PATH entries are searched). Install Babel outside the repository being analyzed, e.g. `npm install --prefix /trusted/ea-parser --ignore-scripts @babel/parser@7.29.11` and set `EA_GENERATOR_BABEL` to `/trusted/ea-parser/node_modules/@babel/parser/lib/index.js`. On Windows use the corresponding absolute Windows paths. Do not configure a parser from an untrusted repository. Native execution still needs these external language parsers, not a JVM. Java analysis needs the JDK/JAR backend; it is not advertised as native-image capable.
+Install the optional parsers in a trusted environment outside the analyzed tree. The pinned wheels target CPython 3.12. Set `EA_GENERATOR_PYTHON` to its absolute Python executable. For JS/TS, set `EA_GENERATOR_NODE` and `EA_GENERATOR_BABEL` to absolute paths to Node and Babel's entry file.
 
-The common graph contains component definitions for source modules/packages and shared class/interface definitions with references in multiple class diagrams. Views group each module's classifiers into chunks and include bounded direct neighbors. Enums/records map to native `Class` with source kind in notes, not native Enumeration stereotypes. Python ABC classes map to abstract classes, explicit `typing.Protocol` declarations to interfaces. No visibility inference is provided (existing writer defaults apply). Source imports and declared type references produce dependencies only when a matching internal target can be identified. Unmapped references and imports are emitted as diagnostics, not invented external placeholders.
+```sh
+python -m pip install --only-binary=:all: -r tools/source-parsers.txt
+npm install --prefix /trusted/ea-parser --ignore-scripts @babel/parser@7.29.11
+java -jar target/ea-generator.jar capabilities --json
+```
 
-This is **syntax analysis, not a complete compiler/typechecker**: no transitive build dependency resolution, runtime injection, annotation processing, implicit wildcard imports, dynamic imports, inferred types, alias re-exports, conditional definitions, function-level call graph, control flow, deployment extraction or source-generated sequence/activity diagrams. Existing authored seven-diagram support is unchanged. Source signatures identify overloads; duplicate/ambiguous symbols fail closed. No code, repo-local executable, project build script, plugin, comment or string is executed or treated as an instruction.
+The CLI accepts `java`, `python`, `typescript`, `javascript`, `csharp`, `cpp`, `go` and `rust`. The native Java adapter parses syntax using the trusted Python grammar without a JVM. Check `sourceAnalysis.languages` for runtime availability. Different grammars may extract different members. Keep the same adapter for a sync baseline.
+
+### Source diagrams
+
+Class views share classifiers across packages. Components represent source modules. Enums use EA Enumeration with public literals. Records use Class with the `record` stereotype and explicit fields. XMI uses UML Enumeration and DataType. The source graph contains declared imports, signatures, inheritance and resolved call dependencies. `calls` records caller and callee signatures, relative path and line. The analyzer uses declared receiver types, simple local bindings and argument counts. For Java overloads it also checks literal and constructor argument types. Dynamic dispatch, reflection, indirect aliases and ambiguous overloads can leave unresolved calls.
+
+Sequences follow statically resolved calls in evaluation order up to a branch, return, unsupported construct, recursion, eight stack levels or 40 messages. Activity views show actions, decisions, merges, loops and returns for supported bodies. Unsupported bodies and bodies over 120 events receive diagnostics. Free functions, full compiler type inference and runtime behavior are outside the classifier model.
+
+Directory scans also read literal Maven coordinates and direct dependencies from `pom.xml`. Compose files (`compose.yaml`, `compose.yml` and their `docker-` variants) produce deployment views with services, image or build artifacts and declared `depends_on` links. These links describe declared dependencies. The parser does not resolve transitive dependencies, interpolate variables or execute builds. Compose uses PyYAML in the trusted environment. Files count toward the same scan limits.
 
 The scope is limited to 1,000 matching files (lower via `--max-files`), 512 KiB/file, 8 MiB total source bytes, 25,000 visited entries, depth 64, 500 classifiers, 10,000 members and parameters, 4,000 graph relationships, and a 90-second external parser deadline. Hidden dependency/build directories such as `.git`, `node_modules`, `target`, `.venv` and `build` are excluded; repeat `--exclude` with filesystem glob patterns to customize. Source symlinks are not followed; MCP confines input/output paths to its workspace. Repo `.gitignore` rules are not executed or automatically interpreted.
 
@@ -31,6 +46,8 @@ java -jar target/ea-generator.jar inspect python.eap --json
 
 Use the same explicit `--project-id` when reanalyzing a moved checkout. Classifier IDs derive from qualified source symbols, members from name/signature, and model GUIDs from the existing IR v2 namespace algorithm. Moving/renaming a symbol or changing an overload signature can change its ID. The previous model is the explicit provenance baseline, not a heuristic name match. Notes preserve classifier source path/line and kind; the analysis envelope contains member-level locations.
 
+The [Java example](../examples/source/behavior/Sample.java) includes a record, enumeration, two-step call path and conditional branch. Use `analyze examples/source/behavior --language java --output behavior.json --json` to include its Maven and Compose declarations.
+
 ### Three-way source sync
 
 Keep the previous source-generated IR (`baseline.json`) with the project. With EA closed, use:
@@ -44,7 +61,21 @@ java -jar target/ea-generator.jar rollback system.qea receipt.json --backup befo
 
 The source sync command **never writes the project**. It merges source changes against the current EA graph, retaining manual rows, fields and existing rectangles, and returns the actual guarded preview plus a standard `patchVersion: 2` patch. A no-op returns `changed: false` without a patch. The existing transactional updater revalidates the revision/rows and creates a backup before applying. Retain the new `result.analysis.model` as the next baseline only after the patch succeeds. Archived source IR is not a substitute for the native backup/receipt.
 
-A missing previous identity, rename/move/delete, removal of source-derived relationships or placements, two-sided conflicting edits, or identity collision fails closed. Review these manually through the existing explicit structural edit workflow. No `allowDelete` switch is provided by source sync. Jet EAP supports reanalysis, diff and a new output with `--layout-from`, not in-place sync. Large source projects may require selecting a subset for legible diagrams.
+### Review identity changes and conflicts
+
+Use `--review review.json` for EAP, QEA or QEAX. Start with the current `baseRevision` from `query`. An incomplete review returns `reviewRequired` and `issues` with the baseline, project and source values. No patch is returned until decisions are complete.
+
+```json
+{
+  "baseRevision": "CURRENT_REVISION",
+  "renames": {"OLD_GUID": "NEW_GUID"},
+  "decisions": {"/elements/OLD_GUID/name": "source", "/elements/REMOVED_GUID": "project"}
+}
+```
+
+Use exact GUIDs from the model and `analysis.symbols`, and exact paths from `issues`. Map old to new identities only for confirmed renames or moves of compatible kinds. Run the preview again after entering mappings. Choose `source` to accept the source value or an explicit removal, or `project` to preserve the current value. Review dependent members, links and placements individually. The updater still checks references and requires a separate application with a new backup. For subsequent syncs save `nextBaseline` after applying and carry the same `renames` with a fresh revision and empty decisions. Do not reuse stale decisions.
+
+Jet 4 uses a locked staging copy, verifies the new snapshot and the backup, then replaces the closed project atomically. SQLite uses a write transaction. The legacy field patch remains SQLite-only.
 
 ### Self-analysis
 

@@ -1,0 +1,6 @@
+services:
+  library:
+    image: example/library:1
+    depends_on: [store]
+  store:
+    image: postgres:16

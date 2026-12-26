@@ -1,4 +1,21 @@
-# Code to Model v0.7.0 — verification record
+# Code to Model — verification record
+
+## Development build, 2026-12-26
+
+The following checks cover the source branch after v0.7.0. The historical release record follows.
+
+| Check | Evidence |
+| --- | --- |
+| Maven and SDK | 90 Maven tests passed with zero skips. The installed Python wheel passed four tests each using the JAR and the Windows native executable. |
+| Windows x64 Native Image | GraalVM CE 25.0.1, MSVC 19.44, Windows 11. The no-JVM smoke suite passed Java, Python and TypeScript analysis, Maven and Compose, five source diagram kinds, three database formats, update, rollback, XMI and MCP. |
+| Jet 4 EAP | EA 12.0.0.1209 opened the updated Python model and exported a PNG. The [class diagram](../examples/jet-update-ea12.png) shows the renamed class and new catalog field. After rollback the project diff against the backup was empty. |
+| Java self-analysis | The JAR analyzed 32 Java files, reporting 706 static calls, 1,247 elements, 1,329 relationships and 170 diagrams. The QEA passed query and check. EA 17.2.0.1721 opened the project and exported the [first class view](../examples/java-self-ea17.png). The separate [Java example](../examples/java-record-ea17.png) shows an enumeration and a record stereotype. Both images retain the trial watermark. |
+| Java source example | EA 17 activated all seven diagrams from the sample. The [sequence](../examples/source-sequence-ea17.png), [activity](../examples/source-activity-ea17.png) and [deployment](../examples/source-deployment-ea17.png) views are native exports. The revised branch layout passed the layout check and was exported again. |
+| Eclipse UML2 5.0 | The Python QEA was exported to XMI, loaded and saved by Eclipse UML2 using the OMG UML namespace mapping, then imported again. The resulting IR matched the original, including the two classes, two components, members, relationships and layout. |
+
+The new adapters and sync decisions have automated coverage. The new native build was exercised on Windows x64. Linux and macOS results below apply to the release. The XMI round trip requires the structural subset and intact generator metadata. Static resolution is limited to supported syntax and declarations.
+
+## v0.7.0 release record
 
 Date: 2026-12-25. This record distinguishes the new source workflow from the existing v0.6.0 client evidence. **Verified** means the specified actual client/runtime was exercised; **Database-tested** means automated/native-format database checks only; **Unverified** means the corresponding run has not passed. Do not treat historical v0.6.0 client screenshots as verification of new source-generated models.
 

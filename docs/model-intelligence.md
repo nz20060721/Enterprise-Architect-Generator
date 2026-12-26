@@ -45,9 +45,9 @@ New IDs respect SQLite's stored high-water marks. Existing diagram-link geometry
 
 生成的 v2 补丁包含补丁版本、基础修订、完整目标模型和默认关闭的删除许可。可新增包、图、元素、关系、图元及类成员，移动元素到其他包，更新名称、备注、成员和几何位置。预览列出原始行变更且不写工程，新增行的默认值和时间戳在应用时产生，故预览的 `afterRevision` 为 null。回执记录实际前后行和基于修订的逆操作。保留行的未知字段会保留，异常表变更会导致事务失败。
 
-Deletion requires a complete desired graph with dependent placements, links and members removed and explicit `allowDelete: true`. External GUID references, ambiguous identities and detectable dependent records block deletion. Close EA before writing. Review the preview and provide an unused backup path. Jet incremental editing remains unsupported.
+Deletion requires a complete desired graph with dependent placements, links and members removed and explicit `allowDelete: true`. External GUID references, ambiguous identities and detectable dependent records block deletion. Close EA before writing. Review the preview and provide an unused backup path. Jet 4 v2 edits use a verified copy and atomic replacement.
 
-删除需要目标模型明确移除关联图元、关系和成员，并设置 `allowDelete: true`。检测到外部 GUID 引用、不明确的标识或其他可能依赖记录时拒绝删除。写入前关闭 EA，审查预览并提供新备份路径。Jet 增量操作暂不支持。
+删除需要目标模型明确移除关联图元、关系和成员，并设置 `allowDelete: true`。检测到外部 GUID 引用、不明确的标识或其他可能依赖记录时拒绝删除。写入前关闭 EA，审查预览并提供新备份路径。Jet 4 的 v2 编辑通过副本校验和原子替换完成。
 
 ## UML and layout / UML 与布局
 
@@ -67,6 +67,6 @@ Explicit positions take precedence. `check` validates the portable graph and rep
 
 ## XMI
 
-The IR v2 structural subset exports classifiers and relationships once in the model and package hierarchy. An EA Generator extension preserves IDs and diagram references with layouts. Import checks that the extension and UML content match. Arbitrary external v2 XMI, native EA extensions, nested element XMI, ports, boundaries and behavioral XMI are unsupported.
+The IR v2 structural subset exports classifiers and relationships once in the model and package hierarchy. An EA Generator extension preserves IDs and diagram references with layouts. Import checks that the extension and UML content match. Eclipse UML2 5 can round-trip the supported subset with the extension intact. Other external v2 XMI, native EA extensions, nested element XMI, ports, boundaries and behavioral XMI are unsupported.
 
-IR v2 结构子集在 UML 模型和包树中只导出一次每个分类器及关系，扩展保存 ID、图引用和布局。读入时校验扩展与 UML 内容相符。任意外部 v2 XMI、EA 原生扩展、嵌套元素 XMI、端口、边界及行为 XMI 暂不支持。
+IR v2 结构子集在 UML 模型和包树中只导出一次每个分类器及关系，扩展保存 ID、图引用和布局。读入时校验扩展与 UML 内容相符。Eclipse UML2 5 可读写保留扩展的结构子集。其他外部 v2 XMI、EA 原生扩展、嵌套元素 XMI、端口、边界及行为 XMI 暂不支持。

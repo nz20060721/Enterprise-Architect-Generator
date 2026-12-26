@@ -183,13 +183,15 @@ class Project:
             return self.engine.run("generate", model, "--template", template, "--output", output, *args)
 
     def sync_preview(self, source: PathLike, language: str, project: PathLike,
-                     exclude: Iterable[str] = (), max_files: int = 1000) -> Result:
+                     exclude: Iterable[str] = (), max_files: int = 1000,
+                     review: Optional[PathLike] = None) -> Result:
         """Use this prior source IR as a baseline; no project writes occur."""
         with tempfile.TemporaryDirectory(prefix="ea-sdk-") as directory:
             baseline = Path(directory) / "baseline.json"
             self.save(baseline)
+            options = ["--review", review] if review is not None else []
             return self.engine.run("sync", source, "--baseline", baseline, "--project", project, "--dry-run",
-                                   *_source_args(language, None, exclude, max_files))
+                                   *options, *_source_args(language, None, exclude, max_files))
 
 
 def _source_args(language: str, project_id: Optional[str], exclude: Iterable[str], max_files: int) -> List[str]:

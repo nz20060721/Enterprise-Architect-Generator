@@ -13,6 +13,8 @@ final class NativeUml {
             case ACTOR -> type("Actor");
             case USE_CASE -> type("UseCase");
             case CLASS -> type("Class");
+            case "enumeration" -> type("Enumeration");
+            case "record" -> type("Class");
             case COMPONENT -> type("Component");
             case INTERFACE -> type("Interface");
             case "boundary" -> type("Boundary");
