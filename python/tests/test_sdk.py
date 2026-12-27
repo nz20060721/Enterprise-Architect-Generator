@@ -23,7 +23,12 @@ class SDKTest(unittest.TestCase):
                 assert any('JVM' in str(w.message) for w in emitted)
 
     def test_version_and_protocol(self):
-        self.assertEqual(__version__, self.engine.capabilities()['version'])
+        caps = self.engine.capabilities()
+        self.assertEqual(__version__, caps['version'])
+        self.assertEqual(caps['contract'], self.engine.run('capabilities', '--schema')['schema']['x-ea-contract'])
+        self.assertEqual(caps['support']['runtime'], 'Experimental' if self.engine.backend == 'native' else 'Stable')
+        self.assertEqual(caps['support']['formats']['eap']['fieldPatch'], 'Unsupported')
+        self.assertTrue(caps['sourceAnalysis']['languages']['python']['available'])
         with self.assertRaises(EngineError) as raised:
             self.engine.run('validate', ROOT / 'no-such-model.json')
         self.assertEqual('IO_ERROR', raised.exception.code)
@@ -41,7 +46,10 @@ class SDKTest(unittest.TestCase):
                 project.generate(base, target)
                 stored = self.engine.export(target)
                 self.assertIn('图书馆', [e['name'] for e in stored['elements']])
-                self.assertTrue(self.engine.check(target)['valid'])
+                check = self.engine.check(target)
+                self.assertTrue(check['valid'])
+                self.assertIn(check['status'], ('pass', 'warning'))
+                self.assertEqual(check['warningCount'], len(check['layoutIssues']))
                 self.assertEqual(ext, self.engine.inspect(target)['format'])
                 with self.assertRaises(EngineError) as raised:
                     project.generate(base, target)

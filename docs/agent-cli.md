@@ -143,3 +143,11 @@ Save each receipt. The backup path must be new. The revision and expected old va
 ## Code to Model
 
 `analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust [--output NEW.json] --json` returns IR v2, source symbols and diagnostics. `sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run [--review REVIEW.json] --json` returns a guarded EAP/QEA/QEAX patch preview and never writes the project. See [source analyzer, runtime dependencies, scope and conflict rules](code-to-model.md). Use existing `update` and `rollback` for actual writes. `capabilities.sourceAnalysis` and `runtime` describe backend availability; native builds remain experimental.
+
+## Runtime contract and integrity
+
+The [generated matrix](compatibility.md) comes from `result.schema["x-ea-contract"]`. Read `result.contract` for the static declaration and `result.support` for effective operations. Check `sourceAnalysis.languages[language].available` and `level` before analysis. A missing parser returns `UNSUPPORTED_FEATURE` (6).
+
+`generate` checks the template family, required tables and types, root and blank state. SQLite also runs integrity and foreign key checks. Jet checks readable model tables and uses Jackcess for the staged write. A bad template returns `INVALID_TEMPLATE` (4). An occupied output returns `OUTPUT_EXISTS` (5). The staged file is reopened before publication. Use a closed, trusted blank template.
+
+`check` reports `status: "pass"` or `"warning"` and `warningCount` on success. Layout warnings include overlaps and approximate crossings. Broken references, duplicate GUIDs and invalid rectangles fail with `INVALID_PROJECT` (4). Errors use the existing `ok: false` envelope with `error.status: "error"` for `check`. A valid EA package and its browser object share one GUID.

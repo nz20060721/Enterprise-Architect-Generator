@@ -39,6 +39,7 @@ final class JavaFlow extends TreeScanner<Void, Void> {
                 case FLOAT_LITERAL -> "float";
                 case DOUBLE_LITERAL -> "double";
                 case NEW_CLASS -> ((NewClassTree) argument).getIdentifier().toString();
+                case IDENTIFIER -> "variable:" + argument;
                 default -> "";
             });
         }

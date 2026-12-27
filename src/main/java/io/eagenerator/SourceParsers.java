@@ -39,24 +39,32 @@ final class SourceParsers {
         if (!p.isAbsolute() || !Files.isRegularFile(p)) throw new CliFailure(UNSUPPORTED_FEATURE, "EA_GENERATOR_BABEL must be an absolute parser file path.");
         return p.toRealPath();
     }
-    static Map<String, Object> capability(String language) {
-        return Map.of("available", available(language), "parser", "Tree-sitter " + language);
-    }
-
     private static boolean tree(String language) {
         return !Set.of("python", "javascript", "typescript").contains(language);
     }
 
     static boolean available(String language) {
+        return available(language, null);
+    }
+
+    static boolean available(String language, Path root) {
         try {
+            if (root != null) {
+                boolean python = language.equals("compose") || language.equals("python") || tree(language);
+                var runtime = python ? executable("EA_GENERATOR_PYTHON", "python3", "python")
+                        : executable("EA_GENERATOR_NODE", "node");
+                if (runtime.startsWith(root) || !python && babel().startsWith(root)) return false;
+            }
             if (language.equals("compose")) return probePython("import yaml");
             if (tree(language)) {
                 String module = language.equals("csharp") ? "c_sharp" : language;
                 return probePython("import tree_sitter, tree_sitter_" + module);
             }
-            if (language.equals("python")) executable("EA_GENERATOR_PYTHON", "python3", "python");
-            else { executable("EA_GENERATOR_NODE", "node"); babel(); }
-            return true;
+            if (language.equals("python")) return probePython("import ast,sys;sys.exit(sys.version_info < (3,7))");
+            var node = executable("EA_GENERATOR_NODE", "node");
+            return probe(List.of(node.toString(), "-e",
+                    "if (+process.versions.node.split('.')[0] < 18 || typeof require(process.argv[1]).parse !== 'function') process.exit(1)",
+                    babel().toString()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
@@ -65,8 +73,13 @@ final class SourceParsers {
 
     private static boolean probePython(String imports) throws IOException, InterruptedException {
         Path runtime = executable("EA_GENERATOR_PYTHON", "python3", "python");
-        var probe = new ProcessBuilder(runtime.toString(), "-I", "-c", imports)
-                .redirectError(ProcessBuilder.Redirect.DISCARD).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        return probe(List.of(runtime.toString(), "-I", "-c", imports));
+    }
+
+    private static boolean probe(List<String> command) throws IOException, InterruptedException {
+        var builder = new ProcessBuilder(command).directory(Path.of(System.getProperty("java.io.tmpdir")).toFile());
+        builder.environment().keySet().removeIf(k -> k.toUpperCase(Locale.ROOT).startsWith("PYTHON") || k.toUpperCase(Locale.ROOT).startsWith("NODE_"));
+        var probe = builder.redirectError(ProcessBuilder.Redirect.DISCARD).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
         try {
             return probe.waitFor(3, TimeUnit.SECONDS) && probe.exitValue() == 0;
         } finally {

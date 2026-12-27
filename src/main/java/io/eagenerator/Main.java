@@ -20,7 +20,7 @@ import static io.eagenerator.CliFailure.Code.*;
 
 public final class Main {
     private static final int API_VERSION = 1;
-    static final String VERSION = "0.8.0";
+    static final String VERSION = "0.9.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
             java -jar ea-generator.jar analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] [--json]
@@ -308,17 +308,18 @@ public final class Main {
             }
         }
         if (!words.isEmpty()) throw usage("Unknown capabilities arguments.");
+        var contract = Capabilities.contract();
         var formats = Arrays.stream(Format.values()).map(format -> {
-            var verifiedClientVersions = SourceAnalyzer.nativeRuntime() ? List.<String>of() : switch (format) {
-                case EAP -> List.of("12.0.1209");
-                case QEA, QEAX -> List.of("17.2.0.1721");
-            };
+            var verifiedClientVersions = new java.util.ArrayList<String>();
+            if (!SourceAnalyzer.nativeRuntime()) {
+                contract.path("verifiedClientVersions").path(format.id()).forEach(v -> verifiedClientVersions.add(v.asText()));
+            }
             return Map.of("format", format.id(), "backend", format.backend, "templateRequired", true,
                     "inspectExtensions", format == Format.EAP ? List.of(".eap", ".eapx") : List.of(format.extension),
                     "clientVerified", !verifiedClientVersions.isEmpty(), "verifiedClientVersions", verifiedClientVersions,
-                    "clientEvidenceScope", "EA 12 Jet 4 and EA 17 SQLite client evidence, including Python-source models and Java self-analysis on EA 17. See docs/ea070-compatibility.md.",
+                    "clientEvidenceScope", "JAR client evidence only. See docs/compatibility.md.",
                     "operationEvidence", SourceAnalyzer.nativeRuntime() ? Map.of("all", "Unverified") : Map.of("sevenDiagramGeneration", "Verified", "sharedModelEdit", "Verified",
-                            "sharedNameMemberAndRectangleUpdate", format == Format.EAP ? "Unsupported" : "Verified",
+                            "sharedNameMemberAndRectangleUpdate", format == Format.EAP ? "Database-tested" : "Verified",
                             "otherStructuralUpdateAndRollback", "Database-tested",
                             "otherClientBuilds", "Unverified"));
         }).toList();
@@ -331,13 +332,13 @@ public final class Main {
         return new Outcome(Map.ofEntries(Map.entry("version", version), Map.entry("irVersion", 2),
                 Map.entry("irVersions", List.of(1, 2)), Map.entry("json", true),
                 Map.entry("argumentTransport", "base64-json-utf8"),
-                Map.entry("commands", List.of("generate", "validate", "inspect", "capabilities", "export", "diff", "update", "rollback",
-                        "xmi-import", "xmi-export", "mcp", "query", "check", "analyze", "sync")),
+                Map.entry("commands", McpServer.commands()),
                 Map.entry("runtime", Map.of("kind", SourceAnalyzer.nativeRuntime() ? "native-image" : "jvm", "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"))),
-                Map.entry("sourceAnalysis", SourceAnalyzer.capabilities()),
+                Map.entry("sourceAnalysis", SourceAnalyzer.capabilities(contract)),
+                Map.entry("contract", contract), Map.entry("support", Capabilities.support(contract)),
                 Map.entry("formats", formats), Map.entry("exitCodes", errorCodes), Map.entry("schemaCommand", "capabilities --schema"),
                 Map.entry("diagramKinds", Arrays.stream(UmlModel.DiagramKind.values()).map(kind -> kind.id).toList()),
-                Map.entry("multiDiagram", true), Map.entry("structuralUpdate", Map.of("formats", List.of("qea", "qeax"), "patchVersion", 2)),
+                Map.entry("multiDiagram", true), Map.entry("structuralUpdate", Map.of("formats", Arrays.stream(Format.values()).map(Format::id).toList(), "patchVersion", 2)),
                 Map.entry("layout", Map.of("diagramKinds", layoutKinds, "previousProjectOption", "--layout-from"))),
                 "EA Generator " + version + " | IR 1 and 2 | Seven UML diagram kinds | Multi-diagram projects"
                         + System.lineSeparator() + USAGE_TEXT);
@@ -358,6 +359,7 @@ public final class Main {
             Map<String, String> details = new LinkedHashMap<>();
             details.put("code", failure.code.name());
             details.put("message", message);
+            if ("check".equals(command)) details.put("status", "error");
             if (failure.path != null) details.put("path", failure.path);
             out.println(encode(envelope(command, "error", details)));
         } else {

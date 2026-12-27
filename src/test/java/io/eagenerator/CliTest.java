@@ -29,7 +29,7 @@ final class CliTest {
     void capabilitiesAdvertiseCommandsAndSchema() throws IOException {
         Reply reply = call("--json", "capabilities");
         JsonNode result = reply.ok();
-        assertEquals("0.8.0", result.path("version").asText());
+        assertEquals("0.9.0", result.path("version").asText());
         assertEquals(2, result.path("irVersion").asInt());
         assertEquals("capabilities --schema", result.path("schemaCommand").asText());
         assertEquals(15, result.path("commands").size());
@@ -45,6 +45,21 @@ final class CliTest {
         JsonNode schema = call("capabilities", "--schema", "--json").ok().path("schema");
         assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText());
         assertEquals(4, schema.path("oneOf").size());
+        assertEquals(schema.path("x-ea-contract"), result.path("contract"));
+        assertEquals(result.at("/contract/formats"), result.at("/support/formats"));
+        assertEquals("Unsupported", result.at("/support/formats/eap/fieldPatch").asText());
+        assertEquals("Stable", result.at("/support/formats/eap/structuralUpdate").asText());
+        assertEquals("Experimental", result.at("/contract/runtime/native-image").asText());
+        assertEquals("Partial", result.at("/contract/languages/java/native-image").asText());
+        assertEquals("Partial", result.at("/support/features/xmi").asText());
+        assertEquals("Database-Tested", result.at("/support/clientEvidence/16/qea").asText());
+        assertEquals("Stable", result.at("/sourceAnalysis/languages/java/level").asText());
+        for (String language : SourceAnalyzer.LANGUAGES) {
+            var details = result.at("/sourceAnalysis/languages/" + language);
+            assertEquals(details.path("available").asBoolean()
+                    ? result.at("/contract/languages/" + language + "/jvm").asText() : "Unsupported",
+                    details.path("level").asText());
+        }
         assertEquals("component", result.at("/diagramKinds/2").asText());
         assertTrue(result.path("multiDiagram").booleanValue());
         assertEquals(7, result.at("/layout/diagramKinds").size());

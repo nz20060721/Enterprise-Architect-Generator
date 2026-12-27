@@ -54,7 +54,7 @@ The [dealership model](examples/dealership-service.json) describes one service w
 
 ## Code to Model
 
-v0.8.0 supports Java, Python, TypeScript, JavaScript, C#, C++, Go and Rust. Analyze classes, components, static call paths and control flow, read direct Maven dependencies and generate deployment views from Compose files.
+The v0.9.0 development branch focuses on Java, Python and TypeScript. Run `capabilities --json` to check the active backend and parsers. Static analysis reports unresolved calls and types.
 
 Use the downloaded JAR with JDK 17. Point `EA_GENERATOR_PYTHON` to a trusted Python 3.12 environment outside the source tree. The [example](examples/source/behavior/Sample.java) includes Java classes, an enum, a record, Maven and Compose.
 
@@ -129,10 +129,10 @@ We use the [declauded badge](https://github.com/delip/declauded) under its migra
 
 [Codex MCP setup](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
-[Preliminary two-case Agent benchmark](docs/benchmark.md).
+[Repository benchmarks](docs/repository-benchmarks.md) · [Agent performance experiments](docs/benchmark.md)
 
 ## Verification and compatibility
 
-EA 12 opened Jet 4 EAP projects. EA 17 opened both QEA and QEAX. See the verification record for Windows x64, Linux x64 and macOS ARM64. Eclipse UML2 5 round trips require intact generator metadata. Supply your own blank template.
+EA 12 opened Jet 4 EAP. EA 17 opened QEA and QEAX. EA 16 has database evidence only for SQLite. Generation checks the blank template and reads back the project before publication. Native builds remain experimental.
 
-[Verification record](docs/ea070-compatibility.md) · [Technical details](docs/technical.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+[Capability matrix](docs/compatibility.md) · [Client results](docs/ea090-compatibility.md) · [Technical details](docs/technical.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)

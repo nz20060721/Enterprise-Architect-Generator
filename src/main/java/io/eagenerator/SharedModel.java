@@ -296,9 +296,13 @@ record SharedModel(int irVersion, String kind, String model, String projectId,
         return new SharedModel(irVersion, kind, model, projectId, packages, elements, relationships, inherited);
     }
 
+    static boolean nativeGuid(String value) {
+        return value != null && value.matches("\\{[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\\}");
+    }
+
     private String guid(String id) {
         if (id == null) return null;
-        if (id.matches("\\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\}")) {
+        if (nativeGuid(id)) {
             return id.toUpperCase(Locale.ROOT);
         }
         return "{" + UUID.nameUUIDFromBytes(("EA Generator IR2\0" + projectId + "\0" + id)

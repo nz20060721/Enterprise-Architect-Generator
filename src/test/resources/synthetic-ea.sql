@@ -59,4 +59,4 @@ CREATE TABLE t_operationparams (
 );
 CREATE TABLE test_reference (Name TEXT NOT NULL);
 INSERT INTO test_reference (rowid, Name) VALUES (42, 'reference data kept in output');
-INSERT INTO t_package (Package_ID, Parent_ID, Name, ea_guid) VALUES (10, 0, 'Blank', '{TEST-ROOT}');
+INSERT INTO t_package (Package_ID, Parent_ID, Name, ea_guid) VALUES (10, 0, 'Blank', '{12345678-1234-4123-8123-123456789ABC}');

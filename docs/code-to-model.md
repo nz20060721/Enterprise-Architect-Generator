@@ -1,8 +1,12 @@
 # Code to Model
 
-`analyze SOURCE --language LANGUAGE [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] --json` accepts a UTF-8 source file or directory. The JSON result includes `model` (IR v2), `symbols` (stable symbolic IDs, deterministic EA GUIDs, relative paths and source lines), `diagnostics`, `calls`, `files` and `bytes`. `--output` writes only the reusable IR model, to a new file. Preserve the command response separately to retain the complete member-to-source mapping.
+`analyze SOURCE --language LANGUAGE [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] --json` accepts a UTF-8 source file or directory. The JSON result includes `model` (IR v2), `symbols` (stable symbolic IDs, deterministic EA GUIDs, relative paths and source lines), `diagnostics`, `calls`, `files`, `parsedFiles` and `bytes`. `--output` writes only the reusable IR model, to a new file. Preserve the command response separately to retain the complete member-to-source mapping.
 
 ## Parsers and semantics
+
+Check the [capability matrix](compatibility.md) and the active language entry before analyzing. Stable refers to the documented syntax subset. `files` includes configuration inputs. `parsedFiles` counts parsed source units. A parser failure aborts the request. The [repository benchmarks](repository-benchmarks.md) distinguish successful parsing from relationship accuracy.
+
+Explicit Python aliases and named TypeScript re-exports can resolve to an internal declaration. Cycles, missing targets and ambiguous imports remain unresolved. Java includes type bounds and simple local argument hints. TypeScript accepts legacy decorator syntax without executing decorators. When a method has an implementation, repeated overload declarations produce `OVERLOAD_DECLARATION` diagnostics. Bare Python and JS/TS function calls do not imply a method on the current class. Dynamic bindings, wildcard imports, namespace merging and reflection require review. Diagnostics are capped at 2,000 entries plus summary notices.
 
 | Adapter | Extracted | Runtime required |
 | --- | --- | --- |

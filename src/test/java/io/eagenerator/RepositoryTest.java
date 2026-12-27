@@ -254,7 +254,7 @@ final class RepositoryTest {
                 builder.toTable(db);
             }
             db.getTable("t_package").addRowFromMap(
-                    new java.util.HashMap<>(java.util.Map.of("Name", "Blank", "Parent_ID", 0, "ea_guid", "{TEST-ROOT}")));
+                    new java.util.HashMap<>(java.util.Map.of("Name", "Blank", "Parent_ID", 0, "ea_guid", "{12345678-1234-4123-8123-123456789ABC}")));
         }
     }
 }

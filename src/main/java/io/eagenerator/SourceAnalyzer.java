@@ -18,24 +18,33 @@ final class SourceAnalyzer {
     static final int MAX_FILES = 1000, MAX_FILE_BYTES = 512 * 1024, MAX_BYTES = 8 * 1024 * 1024;
     static final int MAX_TYPES = 500, MAX_MEMBERS = 10000, MAX_EDGES = 4000;
     private static final Set<String> IGNORED = Set.of(".git", ".hg", ".svn", "node_modules", "target", "build", "dist", ".venv", "venv", "__pycache__", ".idea", ".gradle");
-    static final List<String> LANGUAGES = List.of("java", "python", "typescript", "javascript", "csharp", "cpp", "go", "rust");
+    static final List<String> LANGUAGES = Capabilities.languages();
     record Source(String path, String text) {}
     record Options(String language, String projectId, List<String> exclude, int maxFiles) {}
     record Result(SharedModel model, List<Map<String, Object>> diagnostics, List<Map<String, Object>> symbols,
-                  int files, long bytes, List<Map<String, Object>> calls) {}
+                  int files, int parsedFiles, long bytes, List<Map<String, Object>> calls) {}
     record Type(JsonNode node, JsonNode unit, String symbol, String id, String module) {}
 
     static boolean nativeRuntime() { return "runtime".equals(System.getProperty("org.graalvm.nativeimage.imagecode")); }
 
-    static Map<String, Object> capabilities() {
-        return Map.of("languages", Map.of("java", Map.of("available", !nativeRuntime() || SourceParsers.available("java"), "parser", nativeRuntime() ? "Tree-sitter Java" : "javac syntax tree"),
-                "csharp", SourceParsers.capability("csharp"), "cpp", SourceParsers.capability("cpp"),
-                "go", SourceParsers.capability("go"), "rust", SourceParsers.capability("rust"),
-                "python", Map.of("available", SourceParsers.available("python"), "parser", "CPython ast"),
-                "typescript", Map.of("available", SourceParsers.available("typescript"), "parser", "Babel AST"),
-                "javascript", Map.of("available", SourceParsers.available("javascript"), "parser", "Babel AST")),
+    static Map<String, Object> capabilities(JsonNode contract) {
+        var languages = new LinkedHashMap<String, Object>();
+        for (String language : LANGUAGES) {
+            boolean javac = language.equals("java") && !nativeRuntime();
+            boolean available = javac ? JavaSourceParser.available() : SourceParsers.available(language);
+            String parser = switch (language) {
+                case "java" -> javac ? "javac syntax tree" : "Tree-sitter Java";
+                case "python" -> "CPython ast";
+                case "typescript", "javascript" -> "Babel AST";
+                default -> "Tree-sitter " + language;
+            };
+            String level = contract.path("languages").path(language).path(Capabilities.runtime()).asText();
+            languages.put(language, Map.of("available", available, "parser", parser, "level", available ? level : "Unsupported"));
+        }
+        return Map.of("languages", languages,
                 "diagramKinds", List.of("class", "component", "sequence", "activity", "deployment"), "maxFiles", MAX_FILES, "maxFileBytes", MAX_FILE_BYTES,
-                "maxBytes", MAX_BYTES, "maxTypes", MAX_TYPES, "compose", SourceParsers.available("compose"), "sync", "EAP/QEA/QEAX revision-bound preview; explicit review for removal and identity changes");
+                "maxBytes", MAX_BYTES, "maxTypes", MAX_TYPES, "maxMembers", MAX_MEMBERS, "maxEdges", MAX_EDGES,
+                "compose", SourceParsers.available("compose"), "sync", "EAP/QEA/QEAX revision-bound preview; explicit review for removal and identity changes");
     }
 
     static Result analyze(Path input, Options options) throws IOException {
@@ -45,6 +54,9 @@ final class SourceAnalyzer {
         if (Files.isSymbolicLink(input)) throw new CliFailure(USAGE, "Use a real source path, not a symbolic link.");
         Path path = input.toRealPath();
         Path root = Files.isDirectory(path) ? path : path.getParent();
+        if (!(language.equals("java") && !nativeRuntime()) && !SourceParsers.available(language, root)) {
+            throw new CliFailure(UNSUPPORTED_FEATURE, "No compatible parser available outside the source tree for " + language + ". See capabilities --json.");
+        }
         String name = root.getFileName() == null ? "Sources" : root.getFileName().toString();
         String namespace = options.projectId() == null ? "source:" + language + ":" + name : options.projectId();
         ModelInput.requireName(namespace, "/projectId");
@@ -96,6 +108,12 @@ final class SourceAnalyzer {
         }
         var code = sources.subList(0, count);
         ObjectNode parsed = language.equals("java") && !nativeRuntime() ? JavaSourceParser.parse(code) : SourceParsers.parse(language, code, root);
+        var parsedPaths = new HashSet<String>();
+        for (var unit : parsed.path("units")) parsedPaths.add(unit.path("path").asText());
+        if (parsedPaths.size() != count || parsed.path("units").size() != count
+                || !code.stream().allMatch(source -> parsedPaths.contains(source.path()))) {
+            throw new CliFailure(INVALID_MODEL, "Parser returned incomplete or duplicate source units.");
+        }
         SourceConfiguration.read(parsed, sources.subList(count, sources.size()), root);
         return build(parsed, language, name, namespace, sources.size(), bytes);
     }
@@ -150,6 +168,7 @@ final class SourceAnalyzer {
                 if (types.size() > MAX_TYPES) throw limit("classifier count", MAX_TYPES);
             }
         }
+        resolveExports(parsed, types);
         var packages = new ArrayList<SharedModel.PackageDef>();
         var definitions = new ArrayList<SharedModel.Definition>();
         var relationships = new LinkedHashMap<String, SharedModel.Edge>();
@@ -210,7 +229,10 @@ final class SourceAnalyzer {
             for (JsonNode ref : t.node.path("refs")) {
                 String target = ref.path("target").asText();
                 Type other = resolve(types, t, target);
-                if (other == null) { diagnostic(diagnostics, "UNRESOLVED_TYPE", path, t.node.path("line").asInt(), "Not resolved statically: " + target); continue; }
+                if (other == null) {
+                    diagnostic(diagnostics, "UNRESOLVED_TYPE", path, ref.path("line").asInt(t.node.path("line").asInt()), "Not resolved statically: " + target);
+                    continue;
+                }
                 if (other.id.equals(t.id)) continue;
                 String kind = ref.path("kind").asText();
                 boolean otherInterface = other.node.path("kind").asText().equals("interface");
@@ -268,15 +290,39 @@ final class SourceAnalyzer {
         diagnostics.add(Map.of("code", "SYNTAX_ONLY", "path", "", "line", 0, "message", "Static source evidence only. Runtime dispatch, reflection and dynamic calls are unresolved."));
         var model = new SharedModel(2, "project", clean(name), namespace, packages, definitions, List.copyOf(relationships.values()), views);
         model.validate(); model.stable().validate();
-        return new Result(model, List.copyOf(diagnostics), symbols, files, bytes, calls);
+        return new Result(model, List.copyOf(diagnostics), symbols, files, parsed.path("units").size(), bytes, calls);
     }
 
     private static Map<String, Object> location(String namespace, String symbol, String id, String path, int line) {
         String guid = "{" + UUID.nameUUIDFromBytes(("EA Generator IR2\0" + namespace + "\0" + id).getBytes(StandardCharsets.UTF_8)).toString().toUpperCase(Locale.ROOT) + "}";
         return Map.of("symbol", symbol, "id", id, "guid", guid, "path", path, "line", line);
     }
+    private static void resolveExports(ObjectNode parsed, Map<String, Type> types) {
+        var aliases = new HashMap<String, String>();
+        var ambiguous = new HashSet<String>();
+        for (JsonNode unit : parsed.path("units")) {
+            String prefix = unit.path("module").asText() + ".";
+            unit.path("exports").properties().forEach(entry -> {
+                String key = prefix + entry.getKey();
+                String previous = aliases.putIfAbsent(key, entry.getValue().asText());
+                if (previous != null && !previous.equals(entry.getValue().asText())) ambiguous.add(key);
+            });
+        }
+        for (JsonNode unit : parsed.path("units")) {
+            var imports = (ObjectNode) unit.path("imports");
+            imports.properties().forEach(entry -> {
+                String target = entry.getValue().asText();
+                var seen = new HashSet<String>();
+                while (!types.containsKey(target) && !ambiguous.contains(target) && aliases.containsKey(target)
+                        && seen.size() < 32 && seen.add(target)) target = aliases.get(target);
+                if (types.containsKey(target)) imports.put(entry.getKey(), target);
+                else if (ambiguous.contains(target) || aliases.containsKey(target)) imports.put(entry.getKey(), "");
+            });
+        }
+    }
+
     static Type resolve(Map<String, Type> types, Type owner, String target) {
-        if (types.containsKey(target)) return types.get(target);
+        if (target == null || target.isBlank() || target.equals("unknown")) return null;
         if (types.containsKey(owner.symbol + "." + target)) return types.get(owner.symbol + "." + target);
         String local = owner.module + "." + target;
         String imported = owner.unit.path("imports").path(target).asText(null);
@@ -285,9 +331,10 @@ final class SourceAnalyzer {
         int dot = target.indexOf('.');
         if (dot > 0) {
             String prefix = owner.unit.path("imports").path(target.substring(0, dot)).asText(null);
-            if (prefix != null) return types.get(prefix + target.substring(dot));
+            if (prefix != null) return prefix.isEmpty() ? null : types.get(prefix + target.substring(dot));
         }
-        return types.get(local);
+        if (types.containsKey(local)) return types.get(local);
+        return types.get(target);
     }
     static void diagnostic(List<Map<String, Object>> diagnostics, String code, String path, int line, String message) {
         if (diagnostics.size() >= 2000) return;

@@ -3,6 +3,7 @@ package io.eagenerator;
 import java.io.IOException;
 import java.awt.geom.Line2D;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,6 +13,57 @@ import static io.eagenerator.SharedModel.*;
 
 final class ModelCheck {
     record Issue(String code, String diagram, List<String> ids) {}
+
+    static void generated(ProjectSnapshot snapshot, UmlModel expected) throws IOException {
+        var model = SharedRepository.read(snapshot);
+        if (model.diagrams().size() != expected.diagrams().size() || !model.model().equals(expected.model())) {
+            throw new CliFailure(CliFailure.Code.INVALID_PROJECT, "Generated project differs from the input model.");
+        }
+        if (expected.shared() == null) {
+            var diagrams = RepositoryModel.project(snapshot).diagrams();
+            for (int i = 0; i < diagrams.size(); i++) {
+                var actual = diagrams.get(i);
+                var source = expected.diagrams().get(i);
+                if (!source.diagram().equals(actual.diagram()) || !source.kind().equals(actual.kind())
+                        || !source.packageName().equals(actual.packageName())
+                        || source.elements().size() != actual.elements().size()
+                        || source.relationships().size() != actual.relationships().size()) {
+                    throw new CliFailure(CliFailure.Code.INVALID_PROJECT, "Generated diagram differs from input: " + source.diagram());
+                }
+            }
+        } else {
+            var stable = expected.shared().stable();
+            var definitions = stable.elements().stream().map(ModelCheck::normalized).toList();
+            if (!model.index(model.packages(), PackageDef::id).equals(stable.index(stable.packages(), PackageDef::id))
+                    || !model.index(model.elements(), Definition::id).equals(stable.index(definitions, Definition::id))
+                    || !model.index(model.relationships(), Edge::id).equals(stable.index(stable.relationships(), Edge::id))) {
+                throw new CliFailure(CliFailure.Code.INVALID_PROJECT, "Generated graph differs from the model.");
+            }
+            var views = model.index(model.diagrams(), View::id);
+            for (var view : stable.diagrams()) {
+                var actual = views.get(view.id());
+                if (actual == null || !view.kind().equals(actual.kind()) || !view.name().equals(actual.name())
+                        || !view.packageId().equals(actual.packageId())
+                        || !model.index(view.placements(), Placement::element).keySet().equals(
+                                model.index(actual.placements(), Placement::element).keySet())
+                        || !new HashSet<>(view.relationships()).equals(new HashSet<>(actual.relationships()))) {
+                    throw new CliFailure(CliFailure.Code.INVALID_PROJECT, "Generated diagram differs from input: " + view.name());
+                }
+            }
+        }
+    }
+
+    private static Definition normalized(Definition d) {
+        var methods = d.operations() == null ? null : d.operations().stream()
+                .map(m -> new Method(m.id(), m.name(), m.type(), optional(m.parameters()))).toList();
+        String notes = d.notes() == null || d.notes().isEmpty() ? null : d.notes();
+        return new Definition(d.id(), d.packageId(), d.kind(), d.name(), notes, optional(d.attributes()),
+                optional(methods), d.parent(), Boolean.TRUE.equals(d.isAbstract()) ? Boolean.TRUE : null);
+    }
+
+    private static <T> List<T> optional(List<T> values) {
+        return values == null || values.isEmpty() ? null : values;
+    }
 
     static Map<String, Object> run(ProjectSnapshot snapshot) throws IOException {
         var model = SharedRepository.read(snapshot);
@@ -34,6 +86,7 @@ final class ModelCheck {
             }
         }
         return Map.of("revision", snapshot.revision(), "valid", true, "layoutIssues", issues,
+                "status", issues.isEmpty() ? "pass" : "warning", "warningCount", issues.size(),
                 "crossingMethod", "straight-center approximation", "modelCounts", Map.of("packages", model.packages().size(),
                         "elements", model.elements().size(), "relationships", model.relationships().size(), "diagrams", model.diagrams().size()));
     }

@@ -77,6 +77,12 @@ final class McpServer {
             tool("xmi-export", "Export a supported structural UML model or EA project to XMI.", in("model"), out("output"))
     );
 
+    static List<String> commands() {
+        var commands = new ArrayList<>(TOOLS.stream().map(Tool::command).toList());
+        commands.add("mcp");
+        return commands;
+    }
+
     private final Path workspace;
     private boolean initialized;
     private boolean ready;

@@ -54,7 +54,7 @@ java -jar ea-generator.jar inspect dealership.qea --json
 
 ## 源码建模
 
-v0.8.0 支持 Java、Python、TypeScript、JavaScript、C#、C++、Go 和 Rust。可以从源码提取类、组件、静态调用链和控制流，读取 Maven 直接依赖，并从 Compose 文件生成部署图。
+开发中的 v0.9.0 优先验证 Java、Python 和 TypeScript。用 `capabilities --json` 查看当前后端和解析器的可用性。静态分析会报告无法解析的调用和类型。
 
 使用下载包中的 JAR 和 JDK 17。将 `EA_GENERATOR_PYTHON` 指向项目目录之外的可信 Python 3.12 环境。下面的[示例](examples/source/behavior/Sample.java)包含 Java 类、枚举、记录、Maven 和 Compose 配置。
 
@@ -129,10 +129,10 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 [Codex MCP 配置说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [Codex 项目指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
-[两组配对的初步 Agent 性能实验](docs/benchmark.md)。
+[真实仓库基准](docs/repository-benchmarks.md) · [Agent 性能实验](docs/benchmark.md)
 
 ## 验证和兼容性
 
-EA 12 实测打开 Jet 4 EAP，EA 17 实测打开 QEA 和 QEAX。Windows x64、Linux x64 和 macOS ARM64 的测试范围见实测记录。Eclipse UML2 5 的 XMI 往返要求保留生成器扩展。模板由用户自行准备。
+EA 12 实测打开 Jet 4 EAP，EA 17 实测打开 QEA 和 QEAX。EA 16 的 SQLite 工程仅通过数据库测试。生成前检查空白模板，写入后重新读取工程并核对模型。原生程序保留实验性标记。
 
-[实测记录](docs/ea070-compatibility.md) · [技术说明](docs/technical.zh-CN.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+[能力矩阵](docs/compatibility.md) · [实测记录](docs/ea090-compatibility.md) · [技术说明](docs/technical.zh-CN.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方授权](THIRD-PARTY-NOTICES.txt)
