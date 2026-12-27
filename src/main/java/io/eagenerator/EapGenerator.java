@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import static io.eagenerator.CliFailure.Code.*;
 
 final class EapGenerator implements RepositoryBackend {
-    private static final Set<Database.FileFormat> JET4 = Set.of(
+    static final Set<Database.FileFormat> JET4 = Set.of(
             Database.FileFormat.V2000, Database.FileFormat.V2003, Database.FileFormat.GENERIC_JET4);
 
     @Override

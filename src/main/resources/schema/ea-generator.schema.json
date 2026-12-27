@@ -1,7 +1,33 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "EA Generator UML project model",
-  "description": "IR v2 defines shared elements and diagram occurrences, including models emitted by the v0.7.0 analyze command. Source diagnostics and symbol locations belong to the separate analysis response; the model itself remains valid IR v2. IR v1 and legacy use case JSON remain supported. Run validate for cross-reference, semantic and coordinate checks.",
+  "description": "IR v2 defines shared elements and diagram occurrences, including models emitted by the analyze command. Source diagnostics and symbol locations belong to the separate analysis response; the model itself remains valid IR v2. IR v1 and legacy use case JSON remain supported. Run validate for cross-reference, semantic and coordinate checks.",
+  "x-ea-contract": {
+    "version": 1,
+    "runtime": {"jvm": "Stable", "native-image": "Experimental"},
+    "languages": {
+      "java": {"jvm": "Stable", "native-image": "Partial"},
+      "python": {"jvm": "Stable", "native-image": "Experimental"},
+      "typescript": {"jvm": "Stable", "native-image": "Experimental"},
+      "javascript": {"jvm": "Partial", "native-image": "Partial"},
+      "csharp": {"jvm": "Experimental", "native-image": "Experimental"},
+      "cpp": {"jvm": "Experimental", "native-image": "Experimental"},
+      "go": {"jvm": "Experimental", "native-image": "Experimental"},
+      "rust": {"jvm": "Experimental", "native-image": "Experimental"}
+    },
+    "formats": {
+      "eap": {"generate": "Stable", "structuralUpdate": "Stable", "fieldPatch": "Unsupported", "sourceSync": "Partial"},
+      "qea": {"generate": "Stable", "structuralUpdate": "Stable", "fieldPatch": "Stable", "sourceSync": "Partial"},
+      "qeax": {"generate": "Stable", "structuralUpdate": "Stable", "fieldPatch": "Stable", "sourceSync": "Partial"}
+    },
+    "features": {"sourceAnalysis": "Partial", "xmi": "Partial", "templatePreflight": "Stable", "projectCheck": "Stable"},
+    "verifiedClientVersions": {"eap": ["12.0.1209"], "qea": ["17.2.0.1721"], "qeax": ["17.2.0.1721"]},
+    "clientEvidence": {
+      "12": {"eap": "Client-Verified", "qea": "Unsupported", "qeax": "Unsupported"},
+      "16": {"eap": "Unverified", "qea": "Database-Tested", "qeax": "Database-Tested"},
+      "17": {"eap": "Unverified", "qea": "Client-Verified", "qeax": "Client-Verified"}
+    }
+  },
   "oneOf": [{"$ref": "#/$defs/ir"}, {"$ref": "#/$defs/project"}, {"$ref": "#/$defs/legacy"}, {"$ref": "#/$defs/sharedProject"}],
   "$defs": {
     "ir": {

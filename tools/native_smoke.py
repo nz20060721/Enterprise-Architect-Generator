@@ -70,9 +70,38 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ea-native-') as directory:
         tmp = Path(directory)
         caps = call('capabilities')
-        assert caps['version'] == '0.8.0'
+        assert caps['version'] == '0.9.0'
         assert caps['runtime']['kind'] == ('jvm' if args.trace or args.jar else 'native-image')
-        assert 'schema' in call('capabilities', '--schema')
+        contract = call('capabilities', '--schema')['schema']['x-ea-contract']
+        assert caps['contract'] == contract
+        runtime = caps['runtime']['kind']
+        support = caps['support']
+        assert support['runtime'] == contract['runtime'][runtime]
+        for language, details in caps['sourceAnalysis']['languages'].items():
+            expected = contract['languages'][language][runtime] if details['available'] else 'Unsupported'
+            assert details['level'] == expected
+        assert support['formats']['eap']['fieldPatch'] == 'Unsupported'
+        assert support['formats']['eap']['structuralUpdate'] != 'Unsupported'
+        if args.native:
+            assert support['runtime'] == 'Experimental'
+            assert not any(f['clientVerified'] for f in caps['formats'])
+            assert all('Stable' not in operations.values() for operations in support['formats'].values())
+        else:
+            assert support['formats'] == contract['formats']
+            assert support['clientEvidence'] == contract['clientEvidence']
+        missing = dict(env, EA_GENERATOR_BABEL=str(tmp / 'missing.cjs'))
+        unavailable = subprocess.run(command + ['capabilities', '--json'], capture_output=True, env=missing, check=True)
+        ts = json.loads(unavailable.stdout)['result']['sourceAnalysis']['languages']['typescript']
+        assert not ts['available'] and ts['level'] == 'Unsupported'
+        failed = subprocess.run(command + ['analyze', str(tmp), '--language', 'typescript', '--json'],
+                                capture_output=True, env=missing)
+        assert failed.returncode == 6 and json.loads(failed.stdout)['error']['code'] == 'UNSUPPORTED_FEATURE'
+        # Even the availability probe must not load a source-tree parser.
+        unsafe = tmp / 'untrusted.cjs'
+        unsafe.write_text("require('node:fs').writeFileSync(__filename + '.executed', '1')", encoding='utf-8')
+        blocked = subprocess.run(command + ['analyze', str(tmp), '--language', 'typescript', '--json'],
+                                 capture_output=True, env=dict(env, EA_GENERATOR_BABEL=str(unsafe)))
+        assert blocked.returncode == 6 and not (tmp / 'untrusted.cjs.executed').exists()
         for language in ('python', 'typescript'):
             analyzed = tmp / (language + '.json')
             analysis = call('analyze', ROOT / 'examples/source' / language, '--language', language, '--output', analyzed)
@@ -142,6 +171,9 @@ def main():
                               capture_output=True, env=env, timeout=90, check=True)
         replies = [json.loads(line) for line in proc.stdout.decode('utf-8').splitlines()]
         assert len(replies) == 3 and not replies[-1]['result']['isError']
+        assert json.loads(replies[-1]['result']['content'][0]['text'])['result'] == caps
+        tools = {tool['name']: tool for tool in replies[1]['result']['tools']}
+        assert set(tools['ea_analyze']['inputSchema']['properties']['language']['enum']) == set(contract['languages'])
     print('CLI synthetic database and MCP smoke suite passed:', caps['runtime'])
     if args.native:
         marker = {'sha256': hashlib.sha256(args.native.read_bytes()).hexdigest(), 'runtime': caps['runtime'],

@@ -16,6 +16,8 @@ def dotted(node):
 def annotation(node):
     if node is None:
         return 'unknown'
+    if isinstance(node, ast.Str):
+        return node.s
     if hasattr(ast, 'unparse'):
         return ast.unparse(node)
     name = dotted(node)
@@ -27,8 +29,6 @@ def annotation(node):
         return annotation(node.value)
     if isinstance(node, (ast.Tuple, ast.List)):
         return ', '.join(annotation(x) for x in node.elts)
-    if isinstance(node, ast.Str):
-        return node.s
     if isinstance(node, ast.NameConstant):
         return str(node.value)
     return 'unknown'
@@ -90,10 +90,16 @@ def analyze(source):
                 unit['imports'][alias.asname or alias.name] = symbol
                 unit['moduleImports'].append(symbol)
 
+    unit['exports'] = dict(unit['imports'])
+
     def cls(node, parent):
         symbol = parent + '.' + node.name
         bases = [dotted(x) or (dotted(x.value) if isinstance(x, ast.Subscript) else None) for x in node.bases]
-        canonical = [unit['imports'].get(x, x) for x in bases if x]
+        def canonical_name(name):
+            first, dot, suffix = name.partition('.')
+            return unit['imports'].get(first, first) + dot + suffix
+
+        canonical = [canonical_name(x) for x in bases if x]
         kind = 'interface' if 'typing.Protocol' in canonical else 'enum' if any(x in ('enum.Enum', 'enum.IntEnum', 'enum.StrEnum') for x in canonical) else 'class'
         abstract = any(x in ('abc.ABC', 'abc.ABCMeta') for x in canonical)
         record = dict(name=node.name, symbol=symbol, kind=kind, abstract=abstract, line=node.lineno, attributes=[], operations=[], refs=[])
@@ -102,7 +108,7 @@ def analyze(source):
 
         def add_refs(hint, kind='dependency'):
             for target in refs(hint):
-                record['refs'].append(dict(kind=kind, target=target))
+                record['refs'].append(dict(kind=kind, target=target, line=getattr(hint, 'lineno', node.lineno)))
 
         def add_field(name, hint, statement):
             if name not in fields or hint is not None:
@@ -110,8 +116,9 @@ def analyze(source):
             add_refs(hint)
 
         for base, target in zip(node.bases, bases):
-            if target:
-                record['refs'].append(dict(kind='generalization', target=target))
+            if target and canonical_name(target) not in ('typing.Protocol', 'abc.ABC', 'abc.ABCMeta',
+                                                          'enum.Enum', 'enum.IntEnum', 'enum.StrEnum'):
+                record['refs'].append(dict(kind='generalization', target=target, line=base.lineno))
             if isinstance(base, ast.Subscript):
                 add_refs(base.slice)
         for child in node.body:
@@ -142,9 +149,10 @@ def analyze(source):
                     operation['type'] = 'None'
                 operation['parameters'] = params
                 operation['flow'] = flow(child.body)
+                operation['implicitReceiver'] = False
                 record['operations'].append(operation)
                 add_refs(child.returns)
-                if any((unit['imports'].get(dotted(d), dotted(d)) == 'abc.abstractmethod') for d in child.decorator_list):
+                if any(canonical_name(dotted(d) or '') == 'abc.abstractmethod' for d in child.decorator_list):
                     record['abstract'] = True
                 # Only direct constructor statements, not nested control flow or arbitrary dynamic bindings.
                 if child.name == '__init__':
@@ -213,9 +221,8 @@ def flow(body):
                 target = statement.targets[0] if isinstance(statement, ast.Assign) else statement.target
                 if isinstance(target, ast.Name):
                     hint = getattr(statement, 'annotation', None)
-                    if not hint and isinstance(statement.value, ast.Call):
-                        hint = statement.value.func
-                    emit(statement, 'local', target.id, type=annotation(hint))
+                    constructor = dotted(statement.value.func) if isinstance(statement.value, ast.Call) else None
+                    emit(statement, 'local', target.id, type=annotation(hint), constructor=constructor)
                 else:
                     emit(statement, 'action', dotted(target) or 'assign')
             elif isinstance(statement, ast.Expr):

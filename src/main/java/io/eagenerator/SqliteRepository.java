@@ -216,7 +216,7 @@ final class SqliteRepository implements RepositoryBackend {
         }
     }
 
-    private static void checkBlank(Connection connection) throws SQLException {
+    static void checkBlank(Connection connection) throws SQLException {
         Set<String> names = tableNames(connection);
         for (String table : MODEL_TABLES) {
             if (!names.contains(table)) {

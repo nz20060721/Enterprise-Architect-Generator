@@ -76,17 +76,21 @@ final class SourceBehavior {
         for (var event : body.method.path("flow")) {
             String kind = event.path("kind").asText();
             if (kind.equals("local")) {
-                locals.put(event.path("name").asText(), event.path("type").asText());
+                String type = event.path("type").asText();
+                String constructor = event.path("constructor").asText("");
+                if (type.equals("unknown") && resolve(types, body.owner, constructor) != null) type = constructor;
+                locals.put(event.path("name").asText(), type);
                 continue;
             }
             if (!kind.equals("call")) continue;
             String receiver = event.path("receiver").asText();
             String name = event.path("name").asText();
             Type target = receiver(body, locals, receiver);
+            if (receiver.isEmpty() && !body.method.path("implicitReceiver").asBoolean(true)) target = null;
             var matches = target == null ? List.<MethodBody>of() : index.getOrDefault(target.symbol() + "#" + name, List.of())
                     .stream().filter(m -> m.method.path("parameters").size() == event.path("arity").asInt()).toList();
             if (matches.size() > 1 && event.has("argumentTypes")) {
-                matches = matches.stream().filter(m -> matchesTypes(m, event.path("argumentTypes"))).toList();
+                matches = matches.stream().filter(m -> matchesTypes(m, event.path("argumentTypes"), locals)).toList();
             }
             if (matches.size() != 1) {
                 warn(body, event, "UNRESOLVED_CALL", "Unresolved or ambiguous call: " + display(event));
@@ -103,9 +107,11 @@ final class SourceBehavior {
         }
     }
 
-    private static boolean matchesTypes(MethodBody method, JsonNode hints) {
+    private static boolean matchesTypes(MethodBody method, JsonNode hints, Map<String, String> locals) {
         for (int i = 0; i < hints.size(); i++) {
             String type = hints.path(i).asText();
+            if (type.startsWith("variable:")) type = locals.getOrDefault(type.substring(9), "");
+            if (type.equals("unknown")) continue;
             if (!type.isEmpty() && !type.equals(method.method.path("parameters").path(i).path("type").asText())) return false;
         }
         return true;
@@ -115,11 +121,21 @@ final class SourceBehavior {
         Type owner = body.owner;
         if (Set.of("", "this", "self", "cls").contains(receiver)) return owner;
         String field = receiver.replaceFirst("^(this|self|cls)\\.", "");
-        if (receiver.equals(field) && locals.containsKey(field)) return resolve(types, owner, locals.get(field).replaceFirst("^[*&]+", ""));
+        if (receiver.equals(field) && locals.containsKey(field)) return resolve(types, owner, receiverType(locals.get(field)));
+        if (receiver.equals(field) && !body.method.path("implicitReceiver").asBoolean(true)) return resolve(types, owner, receiver);
         for (var attribute : owner.node().path("attributes")) {
-            if (attribute.path("name").asText().equals(field)) return resolve(types, owner, attribute.path("type").asText().replaceFirst("^[*&]+", ""));
+            if (attribute.path("name").asText().equals(field)) return resolve(types, owner, receiverType(attribute.path("type").asText()));
         }
         return resolve(types, owner, receiver);
+    }
+
+    private static String receiverType(String hint) {
+        String type = hint.replaceFirst("^[*&]+", "").strip();
+        int generic = type.indexOf('<');
+        if (generic > 0 && type.endsWith(">")) return type.substring(0, generic).strip();
+        int bracket = type.indexOf('[');
+        if (bracket > 0 && type.endsWith("]") && bracket < type.length() - 2) return type.substring(0, bracket).strip();
+        return type;
     }
 
     private static String display(JsonNode event) {

@@ -76,11 +76,18 @@ interface RepositoryBackend {
         if (!Files.isRegularFile(template)) {
             throw new CliFailure(INVALID_TEMPLATE, "The template must be an existing file: " + template);
         }
+        TemplateCheck.before(this, model, template);
         LayoutReference reference = layoutSource == null ? LayoutReference.EMPTY
                 : LayoutReference.read(ProjectSnapshot.read(layoutSource));
-        Path temporary = Files.createTempFile(destination.getParent(), ".ea-generator-", ".tmp");
+        Path temporary;
+        try {
+            temporary = Files.createTempFile(destination.getParent(), ".ea-generator-", ".tmp");
+        } catch (IOException ex) {
+            throw new CliFailure(IO_ERROR, "Cannot create output in " + destination.getParent() + ": " + ex.getMessage());
+        }
         try {
             write(model, template, temporary, reference);
+            ModelCheck.generated(snapshot(temporary), model);
             publish(temporary, destination);
             return destination;
         } catch (FileAlreadyExistsException e) {

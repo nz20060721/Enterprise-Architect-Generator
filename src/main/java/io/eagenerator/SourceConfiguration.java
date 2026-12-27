@@ -29,7 +29,7 @@ final class SourceConfiguration {
             else compose.add(file);
         }
         if (compose.isEmpty()) return;
-        if (!SourceParsers.available("compose")) {
+        if (!SourceParsers.available("compose", root)) {
             for (var file : compose) warning(parsed, file, "Install PyYAML in the trusted parser environment to read Compose.");
             return;
         }

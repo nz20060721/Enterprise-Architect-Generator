@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 - Reliability and contract validation (unreleased)
+
+- Share a versioned capability contract across CLI, MCP, SDK and JSON Schema. Probe parser dependencies, distinguish Native Image from JAR evidence and report Jet 4 structural updates.
+- Preflight template format, columns, types, root and database integrity. Reopen staged projects and validate native references, GUIDs and shared graph membership before publication. Report `check` status and layout warnings.
+- Resolve explicit imports and re-exports, generic bounds and more typed calls. Diagnose ambiguous or dynamic calls. Parse TypeScript decorators and distinguish overload declarations from implementations.
+- Add pinned repository benchmarks, synthetic corruption tests, client acceptance records and generated compatibility tables.
+- Keep CLI API v1, legacy JSON, IR v1/v2 and SDK access to 0.8 backends. Malformed templates and inconsistent projects can now fail earlier.
+
 ## 0.8.0 - Source modeling and interoperability
 
 - Add static call sites, sequence paths and activity flows, direct Maven dependencies and Compose deployments.

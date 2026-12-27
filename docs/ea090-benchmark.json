@@ -1,0 +1,185 @@
+{
+  "os": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.14",
+  "psutil": "7.2.2",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17",
+  "mode": "full",
+  "cases": [
+    {
+      "language": "java",
+      "repo": "google/gson",
+      "sha": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+      "scope": "gson/src/main/java/com/google/gson",
+      "license": "Apache-2.0",
+      "licenseHash": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "light": [
+        "JsonArray.java",
+        "JsonElement.java",
+        "JsonObject.java"
+      ],
+      "reference": [
+        [
+          "com.google.gson.JsonArray",
+          "com.google.gson.JsonElement"
+        ],
+        [
+          "com.google.gson.JsonObject",
+          "com.google.gson.JsonElement"
+        ]
+      ],
+      "files": 86,
+      "codeLines": 10928,
+      "parsedFiles": 86,
+      "parseRate": 1.0,
+      "symbols": 2185,
+      "relationships": 3080,
+      "calls": 747,
+      "unresolvedDiagnostics": 1647,
+      "unresolvedLabels": 677,
+      "diagnosticsCapped": false,
+      "irBytes": 2204577,
+      "consistent": true,
+      "analyze": {
+        "wallSeconds": 4.25,
+        "sampledPeakRssBytes": 320561152
+      },
+      "generate": {
+        "wallSeconds": 6.265,
+        "sampledPeakRssBytes": 409161728
+      },
+      "projectCheck": "warning",
+      "warnings": 15504,
+      "referenceScore": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "language": "python",
+      "repo": "psf/requests",
+      "sha": "411597aec6a58dd07c89e27edfd3c092fc5a9cb8",
+      "scope": "src/requests",
+      "license": "Apache-2.0",
+      "licenseHash": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+      "light": [
+        "models.py",
+        "sessions.py"
+      ],
+      "reference": [
+        [
+          "models.Request",
+          "models.RequestHooksMixin"
+        ],
+        [
+          "models.PreparedRequest",
+          "models.RequestHooksMixin"
+        ],
+        [
+          "models.PreparedRequest",
+          "models.RequestEncodingMixin"
+        ],
+        [
+          "sessions.Session",
+          "sessions.SessionRedirectMixin"
+        ]
+      ],
+      "files": 19,
+      "codeLines": 4751,
+      "parsedFiles": 19,
+      "parseRate": 1.0,
+      "symbols": 555,
+      "relationships": 600,
+      "calls": 40,
+      "unresolvedDiagnostics": 1251,
+      "unresolvedLabels": 412,
+      "diagnosticsCapped": false,
+      "irBytes": 442213,
+      "consistent": true,
+      "analyze": {
+        "wallSeconds": 2.234,
+        "sampledPeakRssBytes": 186408960
+      },
+      "generate": {
+        "wallSeconds": 2.561,
+        "sampledPeakRssBytes": 277901312
+      },
+      "projectCheck": "warning",
+      "warnings": 98,
+      "referenceScore": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "language": "typescript",
+      "repo": "microsoft/tsyringe",
+      "sha": "78222334f49265ea2874fac2c73284345c1124d9",
+      "scope": "src",
+      "license": "MIT",
+      "licenseHash": "27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+      "light": [
+        "registry.ts",
+        "registry-base.ts",
+        "interceptors.ts"
+      ],
+      "reference": [
+        [
+          "registry.Registry",
+          "registry-base.RegistryBase"
+        ],
+        [
+          "interceptors.PreResolutionInterceptors",
+          "registry-base.RegistryBase"
+        ],
+        [
+          "interceptors.PostResolutionInterceptors",
+          "registry-base.RegistryBase"
+        ]
+      ],
+      "files": 60,
+      "codeLines": 3011,
+      "parsedFiles": 60,
+      "parseRate": 1.0,
+      "symbols": 210,
+      "relationships": 229,
+      "calls": 30,
+      "unresolvedDiagnostics": 195,
+      "unresolvedLabels": 66,
+      "diagnosticsCapped": false,
+      "irBytes": 146006,
+      "consistent": true,
+      "analyze": {
+        "wallSeconds": 2.845,
+        "sampledPeakRssBytes": 134696960
+      },
+      "generate": {
+        "wallSeconds": 1.487,
+        "sampledPeakRssBytes": 156409856
+      },
+      "projectCheck": "warning",
+      "warnings": 2127,
+      "referenceScore": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missing": [],
+        "extra": []
+      }
+    }
+  ]
+}

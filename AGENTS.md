@@ -7,3 +7,6 @@
 - Update both README languages and record database coverage and EA client evidence in [compatibility and internals](docs/technical.md).
 - For source modeling use the bounded [Source Analyzer](docs/code-to-model.md): syntax-only AST adapters, no source execution, stable symbol IDs, and explicit unresolved diagnostics. Source sync requires prior source IR and emits a dry-run patch only; never infer a deletion or rename.
 - Build the [Python SDK](docs/python-sdk.md) wheel and run its installed tests with synthetic fixtures. Native builds must pass [the no-JVM smoke suite](docs/native-build.md) on each platform before packaging; report unavailable toolchains or failed tests rather than marking experimental binaries verified.
+
+- Edit the `x-ea-contract` section of the packaged schema for capability changes. Regenerate with `python tools/compatibility.py` and verify with `--check`. Keep runtime availability and client evidence distinct.
+- Run the [repository benchmarks](docs/repository-benchmarks.md) with trusted parser installations outside the scanned tree. Keep external archives, EA templates and generated projects out of commits. Use [client acceptance records](docs/ea090-compatibility.md) for exact tested builds.

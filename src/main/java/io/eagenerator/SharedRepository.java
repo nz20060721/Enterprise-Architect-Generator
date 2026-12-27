@@ -24,6 +24,7 @@ final class SharedRepository {
         objects.values().removeIf(row -> "Package".equals(str(row, "object_type")));
         var connectors = index(snapshot, "t_connector", "connector_id");
         checkReferences(snapshot, packages, diagrams, allObjects, connectors);
+        checkIdentities(snapshot, packages);
         var roots = packages.values().stream().filter(row -> num(row, "parent_id") == 0).toList();
         if (roots.size() != 1) throw unsupported("IR v2 requires one model root.");
         var root = roots.get(0);
@@ -46,7 +47,7 @@ final class SharedRepository {
                 long object = num(p, "object_id");
                 if (!shown.add(object) || !objects.containsKey(object)) throw unsupported("Unsupported or repeated occurrence.");
                 var bounds = LayoutReference.bounds(p);
-                if (bounds == null) throw unsupported("Invalid EA rectangle.");
+                if (bounds == null) throw invalid("Invalid EA rectangle for object " + object);
                 kinds.putIfAbsent(object, kind);
                 String raw = str(p, "objectstyle");
                 String style = raw == null ? null : raw.replaceAll("(?i)(?:^|(?<=;))DUID=[^;]*;?", "");
@@ -133,9 +134,39 @@ final class SharedRepository {
                 && "ActivityPartition".equals(str(row, "object_type")));
     }
 
+    private static void checkIdentities(ProjectSnapshot snapshot, Map<Long, JsonNode> packages) {
+        var ids = new HashSet<String>();
+        var packageIds = new LinkedHashMap<String, JsonNode>();
+        for (var row : packages.values()) packageIds.put(guid(row).toUpperCase(java.util.Locale.ROOT), row);
+        var packageObjects = new HashSet<String>();
+        for (String table : List.of("t_package", "t_object", "t_diagram", "t_connector", "t_attribute", "t_operation", "t_operationparams")) {
+            for (var row : snapshot.rows(table)) {
+                String id = guid(row).toUpperCase(java.util.Locale.ROOT);
+                // EA stores a package and its browser object under the same GUID.
+                if (table.equals("t_object") && "Package".equals(str(row, "object_type"))) {
+                    var pkg = packageIds.get(id);
+                    if (pkg == null || !packageObjects.add(id)
+                            || !Long.toString(num(pkg, "package_id")).equals(str(row, "pdata1"))
+                            || num(pkg, "parent_id") != num(row, "package_id")) {
+                        throw invalid("Invalid package object " + id);
+                    }
+                } else if (!ids.add(id)) throw invalid("Duplicate GUID in " + table + ": " + id);
+            }
+        }
+        var links = new HashSet<List<Long>>();
+        for (var link : snapshot.rows("t_diagramlinks")) {
+            if (!links.add(List.of(num(link, "diagramid"), num(link, "connectorid")))) throw invalid("Duplicate diagram link.");
+        }
+    }
+
+    private static CliFailure invalid(String message) {
+        return new CliFailure(CliFailure.Code.INVALID_PROJECT, message);
+    }
+
     private static void checkReferences(ProjectSnapshot snapshot, Map<Long, JsonNode> packages, Map<Long, JsonNode> diagrams,
                                         Map<Long, JsonNode> objects, Map<Long, JsonNode> connectors) {
         var operations = index(snapshot, "t_operation", "operationid");
+        index(snapshot, "t_attribute", "id");
         check(snapshot, "t_package", "parent_id", packages, true);
         check(snapshot, "t_object", "package_id", packages, false);
         check(snapshot, "t_object", "parentid", objects, true);
@@ -150,11 +181,17 @@ final class SharedRepository {
         check(snapshot, "t_attribute", "object_id", objects, false);
         check(snapshot, "t_operation", "object_id", objects, false);
         check(snapshot, "t_operationparams", "operationid", operations, false);
+        for (String table : List.of("t_attribute", "t_operation")) for (var row : snapshot.rows(table)) {
+            String kind = str(objects.get(num(row, "object_id")), "object_type");
+            if (kind == null || !Set.of("Class", "Interface", "Enumeration").contains(kind)) throw invalid("Invalid member owner in " + table);
+        }
     }
 
     private static void check(ProjectSnapshot snapshot, String table, String column, Map<Long, JsonNode> target, boolean zeroAllowed) {
         for (JsonNode row : snapshot.rows(table)) {
             long id = num(row, column);
+            if (zeroAllowed && id == 0 && row.path(column).isNull()) continue;
+            if (!row.path(column).isIntegralNumber()) throw invalid("Invalid reference in " + table + "." + column);
             if (zeroAllowed && id == 0) continue;
             if (!target.containsKey(id)) throw new CliFailure(CliFailure.Code.INVALID_PROJECT,
                     "Missing native reference in " + table + "." + column + ": " + id);
@@ -164,7 +201,9 @@ final class SharedRepository {
     private static Map<Long, JsonNode> index(ProjectSnapshot snapshot, String table, String key) {
         var result = new LinkedHashMap<Long, JsonNode>();
         for (var row : snapshot.rows(table).stream().sorted(Comparator.comparingLong(r -> num(r, key))).toList()) {
-            if (result.putIfAbsent(num(row, key), row) != null) throw unsupported("Duplicate native ID.");
+            if (!row.path(key).isIntegralNumber() || num(row, key) <= 0 || result.putIfAbsent(num(row, key), row) != null) {
+                throw invalid("Invalid or duplicate native ID: " + table + "." + key);
+            }
         }
         return result;
     }
@@ -180,8 +219,10 @@ final class SharedRepository {
     private static long num(JsonNode row, String key) { return row.path(key).asLong(); }
     private static String str(JsonNode row, String key) { return row.path(key).textValue(); }
     private static String guid(JsonNode row) {
-        if (row == null || blank(str(row, "ea_guid")) == null) throw unsupported("Missing EA GUID.");
-        return str(row, "ea_guid");
+        String value = row == null ? null : str(row, "ea_guid");
+        if (value == null || value.isBlank()) throw invalid("Missing EA GUID.");
+        if (!SharedModel.nativeGuid(value)) throw invalid("Invalid EA GUID: " + value);
+        return value;
     }
     private static CliFailure unsupported(String message) {
         return new CliFailure(CliFailure.Code.UNSUPPORTED_FEATURE, message + " Use raw export for complete table data.");

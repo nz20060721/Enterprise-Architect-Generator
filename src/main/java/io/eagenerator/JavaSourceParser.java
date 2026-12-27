@@ -17,6 +17,10 @@ import static io.eagenerator.CliFailure.Code.*;
 
 /** Uses only javac's parser, not attribution, compilation, annotation processing or project classpaths. */
 final class JavaSourceParser {
+    static boolean available() {
+        return ToolProvider.getSystemJavaCompiler() != null;
+    }
+
     static ObjectNode parse(List<SourceAnalyzer.Source> sources) throws IOException {
         if (SourceAnalyzer.nativeRuntime()) throw new CliFailure(UNSUPPORTED_FEATURE, "Java syntax analysis currently requires the JDK/JAR backend.");
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
@@ -33,7 +37,11 @@ final class JavaSourceParser {
                 String path = tree.getSourceFile().toUri().getPath().substring(1);
                 var unit = SourceAnalyzer.unit(units, path, module);
                 for (ImportTree i : tree.getImports()) {
-                    if (i.isStatic()) continue;
+                    if (i.isStatic()) {
+                        result.withArray("diagnostics").addObject().put("code", "STATIC_IMPORT")
+                                .put("path", path).put("line", line(i, tree, trees)).put("message", "Static import requires attribution: " + i.getQualifiedIdentifier());
+                        continue;
+                    }
                     String name = i.getQualifiedIdentifier().toString();
                     unit.withArray("moduleImports").add(name.endsWith(".*") ? name.substring(0, name.length() - 2) : name);
                     if (!name.endsWith(".*")) unit.withObject("/imports").put(name.substring(name.lastIndexOf('.') + 1), name);
@@ -79,6 +87,7 @@ final class JavaSourceParser {
             default -> "class";
         };
         var t = SourceAnalyzer.type(unit, name, symbol, kind, cls.getModifiers().getFlags().contains(Modifier.ABSTRACT), line(cls, tree, trees));
+        for (var param : cls.getTypeParameters()) for (Tree bound : param.getBounds()) references(t, bound);
         inheritance(t, "generalization", cls.getExtendsClause());
         for (Tree parent : cls.getImplementsClause()) inheritance(t, kind.equals("interface") ? "generalization" : "realization", parent);
         for (Tree member : cls.getMembers()) {
@@ -103,6 +112,7 @@ final class JavaSourceParser {
                     parameters.addObject().put("name", p.getName().toString()).put("type", p.getType().toString()).put("line", line(p, tree, trees));
                     references(t, p.getType());
                 }
+                for (var param : method.getTypeParameters()) for (Tree bound : param.getBounds()) references(t, bound);
                 references(t, method.getReturnType());
                 if (method.getBody() != null) new JavaFlow(m, tree, trees).scan(method.getBody(), null);
             }
