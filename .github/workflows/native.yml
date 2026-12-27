@@ -14,17 +14,21 @@ concurrency:
 
 jobs:
   native:
+    name: Native Image - ${{ matrix.label }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-2025
+            label: Windows
             platform: windows-x64
             executable: target/ea-gen.exe
           - os: ubuntu-24.04
+            label: Linux
             platform: linux-x64
             executable: target/ea-gen
           - os: macos-26
+            label: macOS ARM64
             platform: macos-arm64
             executable: target/ea-gen
     runs-on: ${{ matrix.os }}

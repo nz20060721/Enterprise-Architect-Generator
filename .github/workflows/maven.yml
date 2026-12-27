@@ -21,10 +21,17 @@ concurrency:
 
 jobs:
   verify:
+    name: Maven CI - ${{ matrix.label }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04, macos-26]
+        include:
+          - os: windows-2025
+            label: Windows
+          - os: ubuntu-24.04
+            label: Ubuntu
+          - os: macos-26
+            label: macOS
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
