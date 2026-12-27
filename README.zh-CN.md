@@ -6,7 +6,7 @@
 
 [快速开始](#快速开始) · [源码建模](#源码建模) · [七种 UML 图](#成果展示) · [增量更新](#增量更新) · [Agent 与 MCP](#agent-与-mcp) · [English](README.md)
 
-[v0.8.0 发布页](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.8.0) · [Java ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip) · [JAR](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator.jar) · [Windows x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-windows-x64.zip) · [Linux x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-linux-x64.tar.gz) · [macOS ARM64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-macos-arm64.tar.gz) · [Python SDK](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea_generator-0.8.0-py3-none-any.whl) · [SHA-256](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/SHA256SUMS.txt)
+[v0.9.0 发布页](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.9.0) · [Java ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/EA-Generator-0.9.0-bin.zip) · [JAR](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator.jar) · [Windows x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator-windows-x64.zip) · [Linux x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator-linux-x64.tar.gz) · [macOS ARM64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator-macos-arm64.tar.gz) · [Python SDK](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea_generator-0.9.0-py3-none-any.whl) · [SHA-256](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/SHA256SUMS.txt)
 
 <img src="docs/images/code-to-model.png" alt="从源码和 JSON 生成可编辑的 UML 工程，支持 EAP、QEA 和 QEAX" width="920">
 
@@ -22,7 +22,7 @@
 
 原生程序可独立运行。Python SDK 需要单独安装原生程序或配置 JAR。源码解析器的依赖见[配置说明](docs/code-to-model.md)。
 
-使用 Java 17 或更高版本运行 [v0.8.0 下载包](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip)。解压后，先验证内置的汽车售后服务模型。准备自己的[空白 EA 模板](docs/usage.zh-CN.md#准备空白模板)，关闭 EA，再生成工程。
+使用 Java 17 或更高版本运行 [v0.9.0 下载包](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/EA-Generator-0.9.0-bin.zip)。解压后，先验证内置的汽车售后服务模型。准备自己的[空白 EA 模板](docs/usage.zh-CN.md#准备空白模板)，关闭 EA，再生成工程。
 
 ```sh
 java -jar ea-generator.jar validate examples/dealership-service.json --json
@@ -54,7 +54,7 @@ java -jar ea-generator.jar inspect dealership.qea --json
 
 ## 源码建模
 
-开发中的 v0.9.0 优先验证 Java、Python 和 TypeScript。用 `capabilities --json` 查看当前后端和解析器的可用性。静态分析会报告无法解析的调用和类型。
+v0.9.0 优先验证 Java、Python 和 TypeScript。用 `capabilities --json` 查看当前后端和解析器的可用性。静态分析会报告无法解析的调用和类型。
 
 使用下载包中的 JAR 和 JDK 17。将 `EA_GENERATOR_PYTHON` 指向项目目录之外的可信 Python 3.12 环境。下面的[示例](examples/source/behavior/Sample.java)包含 Java 类、枚举、记录、Maven 和 Compose 配置。
 
@@ -89,7 +89,7 @@ EA 17 试用版导出的图片带有原生水印。分析结果包含调用位�
 
 ## 增量更新
 
-[共享模型](examples/shared-library.json)中的 Book 只定义一次。两个图引用同一个 EA GUID，可以各自调整位置。用 `--layout-from` 复用布局，或在 EA 关闭后预览结构变更。v0.8.0 支持 Jet 4 EAP、QEA 和 QEAX 的 IR v2 更新。
+[共享模型](examples/shared-library.json)中的 Book 只定义一次。两个图引用同一个 EA GUID，可以各自调整位置。用 `--layout-from` 复用布局，或在 EA 关闭后预览结构变更。v0.9.0 支持 Jet 4 EAP、QEA 和 QEAX 的 IR v2 更新。
 
 ```sh
 java -jar ea-generator.jar sync examples/source/behavior --language java --baseline model.json --project library.qea --dry-run --json > preview.json

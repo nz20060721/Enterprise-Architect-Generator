@@ -107,7 +107,7 @@ jobs:
           version = os.environ['TAG'][1:]
           with zipfile.ZipFile(out / f'EA-Generator-{version}-bin.zip', 'w', zipfile.ZIP_DEFLATED) as bundle:
               bundle.write(out / 'ea-generator.jar', 'ea-generator.jar')
-              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd', 'AGENTS.md', 'CHANGELOG.md', 'tools/source-parsers.txt', 'src/main/resources/schema/ea-generator.schema.json'):
+              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd', 'AGENTS.md', 'CHANGELOG.md', 'tools/source-parsers.txt', 'tools/compatibility.py', 'tools/benchmark_repositories.py', 'tools/benchmark_source.py', 'src/main/resources/schema/ea-generator.schema.json'):
                   bundle.write(name)
               tracked = subprocess.check_output(['git','ls-files','-z','examples','docs']).decode().split('\0')
               for name in tracked:
@@ -139,9 +139,10 @@ jobs:
           - All assets are covered by \`SHA256SUMS.txt\`. Native images are unsigned / not Apple-notarized. No EA template is distributed; use your own compatible legal blank template.
           - Tested source commit: \`$SOURCE_SHA\`; release target: \`$GITHUB_SHA\` (only release documentation/workflow changes allowed).
           - [Maven CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$MAVEN_RUN) · [Native Image CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN)
-          - [Compatibility evidence and limitations](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea070-compatibility.md). EA 12 opened the updated Jet 4 project and exported PNG. EA 17 opened the Java self-analysis and activated all seven sample diagrams.
+          - [Capability matrix](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/compatibility.md) · [Client acceptance](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea090-compatibility.md) · [Repository benchmarks](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/repository-benchmarks.md)
+          - EA 12 opened Jet 4 EAP and EA 17 opened QEA and QEAX. Both activated and exported the two shared-library diagrams. EA 16 SQLite coverage is database-tested only.
           EOF
-          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG — Code to Model" --notes-file "$notes" --draft
+          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG — Reliability & Contract First" --notes-file "$notes" --draft
           # Confirm exact names, sizes and digests from GitHub before making the release public.
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --slurp > "$RUNNER_TEMP/release-assets.json"
           export RELEASE_OUT="$out"

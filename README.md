@@ -6,7 +6,7 @@
 
 [Quick start](#quick-start) · [Code to Model](#code-to-model) · [Seven UML diagrams](#see-the-results) · [Update a project](#update-a-project) · [Agent and MCP](#agent-and-mcp) · [简体中文](README.zh-CN.md)
 
-[v0.8.0 release](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.8.0) · [Java ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip) · [JAR](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator.jar) · [Windows x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-windows-x64.zip) · [Linux x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-linux-x64.tar.gz) · [macOS ARM64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea-generator-macos-arm64.tar.gz) · [Python SDK](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/ea_generator-0.8.0-py3-none-any.whl) · [SHA-256](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/SHA256SUMS.txt)
+[v0.9.0 release](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/tag/v0.9.0) · [Java ZIP](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/EA-Generator-0.9.0-bin.zip) · [JAR](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator.jar) · [Windows x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator-windows-x64.zip) · [Linux x64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator-linux-x64.tar.gz) · [macOS ARM64](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea-generator-macos-arm64.tar.gz) · [Python SDK](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/ea_generator-0.9.0-py3-none-any.whl) · [SHA-256](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/SHA256SUMS.txt)
 
 <img src="docs/images/code-to-model.png" alt="Code and JSON to editable UML in EAP, QEA and QEAX" width="920">
 
@@ -22,7 +22,7 @@ Start with a Java source directory or a JSON description of a business system. T
 
 The native executables run independently. The Python SDK uses a separately installed executable or a configured JAR. See [parser setup](docs/code-to-model.md) for source analysis dependencies.
 
-Download [v0.8.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.8.0/EA-Generator-0.8.0-bin.zip), unpack it and run the commands below with Java 17 or later. Validate the bundled dealership model first. Close your own [blank EA template](docs/usage.md#get-a-blank-template) before generating a project.
+Download [v0.9.0](https://github.com/nz20060721/Enterprise-Architect-Generator/releases/download/v0.9.0/EA-Generator-0.9.0-bin.zip), unpack it and run the commands below with Java 17 or later. Validate the bundled dealership model first. Close your own [blank EA template](docs/usage.md#get-a-blank-template) before generating a project.
 
 ```sh
 java -jar ea-generator.jar validate examples/dealership-service.json --json
@@ -54,7 +54,7 @@ The [dealership model](examples/dealership-service.json) describes one service w
 
 ## Code to Model
 
-The v0.9.0 development branch focuses on Java, Python and TypeScript. Run `capabilities --json` to check the active backend and parsers. Static analysis reports unresolved calls and types.
+v0.9.0 focuses on Java, Python and TypeScript. Run `capabilities --json` to check the active backend and parsers. Static analysis reports unresolved calls and types.
 
 Use the downloaded JAR with JDK 17. Point `EA_GENERATOR_PYTHON` to a trusted Python 3.12 environment outside the source tree. The [example](examples/source/behavior/Sample.java) includes Java classes, an enum, a record, Maven and Compose.
 
@@ -89,7 +89,7 @@ These EA 17 trial exports retain their original watermarks. Analysis reports cal
 
 ## Update a project
 
-In the [shared model](examples/shared-library.json), Book has one EA GUID and independent positions in two views. Reuse layout with `--layout-from`, or close EA and preview structural edits. v0.8.0 supports IR v2 updates for Jet 4 EAP, QEA and QEAX.
+In the [shared model](examples/shared-library.json), Book has one EA GUID and independent positions in two views. Reuse layout with `--layout-from`, or close EA and preview structural edits. v0.9.0 supports IR v2 updates for Jet 4 EAP, QEA and QEAX.
 
 ```sh
 java -jar ea-generator.jar sync examples/source/behavior --language java --baseline model.json --project library.qea --dry-run --json > preview.json
