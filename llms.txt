@@ -24,7 +24,10 @@ All seven diagram kinds accept optional `layout` properties. Specify `x` and `y`
 - [Partially pinned example](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/examples/layout-pinned.json)
 - [UML JSON Schema](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/src/main/resources/schema/ea-generator.schema.json)
 
-## v0.8.0
+## v0.9.0
+
+- Check the [capability matrix](docs/compatibility.md) and runtime availability. Generation validates the template and reopens the staged project before publication.
+- [Client acceptance](docs/ea090-compatibility.md) and [repository benchmarks](docs/repository-benchmarks.md) document the tested scope.
 
 - Source analysis: `analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust --output NEW.json --json` yields IR v2 class, component, sequence and activity views, plus deployment views from Compose; source graphs are syntax-only, with unresolved diagnostics.
 - Safe source sync: `sync SOURCE --language LANGUAGE --baseline OLD.json --project SYSTEM.qea --dry-run [--review REVIEW.json] --json`; use update/rollback after review. Jet 4 EAP, QEA and QEAX support IR v2 updates.

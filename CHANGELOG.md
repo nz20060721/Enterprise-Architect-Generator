@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 - Reliability and contract validation (unreleased)
+## 0.9.0 - Reliability and contract validation
 
 - Share a versioned capability contract across CLI, MCP, SDK and JSON Schema. Probe parser dependencies, distinguish Native Image from JAR evidence and report Jet 4 structural updates.
 - Preflight template format, columns, types, root and database integrity. Reopen staged projects and validate native references, GUIDs and shared graph membership before publication. Report `check` status and layout warnings.
