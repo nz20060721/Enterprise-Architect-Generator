@@ -84,6 +84,6 @@ EFD3F7EF3997DE7041CD53CDCFF69DCC91B05E6FECF752926ECCA7B0F1AFBD0F
 
 ## 第三方授权
 
-项目自有源码使用 [MIT 许可证](../LICENSE)。打包的 Jackcess、Jackson、SLF4J 等依赖适用各自的许可证，见[第三方声明](../THIRD-PARTY-NOTICES.txt)。
+项目自有源码使用 [MIT-NC 许可证（MITNC-1.0）](../LICENSE)。打包的 Jackcess、Jackson、SLF4J 等依赖适用各自的许可证，见[第三方声明](../THIRD-PARTY-NOTICES.txt)。
 
 空白 EABase 模板须由用户自行获取。源码及二进制发行包提供示例 JSON，用户可使用自备模板在本地生成 EA 工程。Sparx 模板内容适用其权利人的条款，分发含有该内容的文件前，请先确认适用授权。[Sparx Enterprise Architect 许可协议](https://sparxsystems.com/products/ea/17.2/eula.html)
