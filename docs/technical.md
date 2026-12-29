@@ -80,7 +80,7 @@ Jackcess readback checked the package hierarchy, Chinese names, element rectangl
 
 ## Third-party terms
 
-The [MIT License](../LICENSE) covers the project’s own source. Jackcess, SQLite JDBC, Jackson, and SLF4J follow their respective licenses. [Third-party notices](../THIRD-PARTY-NOTICES.txt)
+The [MIT-NC License (MITNC-1.0)](../LICENSE) covers the project’s own source. Jackcess, SQLite JDBC, Jackson, and SLF4J follow their respective licenses. [Third-party notices](../THIRD-PARTY-NOTICES.txt)
 
 Obtain the blank EABase template yourself. The source and binary distributions provide sample JSON so you can generate an EA project locally using your own template. Sparx template content is subject to its rights holder’s terms. Check the applicable permissions before distributing files that contain it. [Sparx Enterprise Architect EULA](https://sparxsystems.com/products/ea/17.2/eula.html)
 

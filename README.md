@@ -11,8 +11,7 @@
 <img src="docs/images/code-to-model.png" alt="Code and JSON to editable UML in EAP, QEA and QEAX" width="920">
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
-[![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
+[![MIT-NC license](https://img.shields.io/badge/license-MIT--NC-267B78)](LICENSE)
 
 </div>
 
@@ -115,8 +114,6 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 ### Migrate from Claude Code to Codex
 
-We use the [declauded badge](https://github.com/delip/declauded) under its migration option. The project remains MIT-licensed.
-
 1. Keep your existing EA Generator JAR, model JSON, and workspace. If Claude Code used a `CLAUDE.md`, transfer any project-specific instructions you need into the existing [AGENTS.md](AGENTS.md).
 2. With Codex CLI installed, register the same local EA Generator MCP server. Replace the example paths with your actual absolute paths and keep the same workspace restriction as before.
 
@@ -135,4 +132,14 @@ We use the [declauded badge](https://github.com/delip/declauded) under its migra
 
 EA 12 opened Jet 4 EAP. EA 17 opened QEA and QEAX. EA 16 has database evidence only for SQLite. Generation checks the blank template and reads back the project before publication. Native builds remain experimental.
 
-[Capability matrix](docs/compatibility.md) · [Client results](docs/ea090-compatibility.md) · [Technical details](docs/technical.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+[Capability matrix](docs/compatibility.md) · [Client results](docs/ea090-compatibility.md) · [Technical details](docs/technical.md) · [Changelog](CHANGELOG.md) · [MIT-NC license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+
+## License
+
+EA Generator uses [MIT-NC (MIT + No Claude, MITNC-1.0)](LICENSE). Releases through v0.9.0 remain available under [MIT](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/v0.9.0/LICENSE).
+
+- **Permissions** include use, modification, distribution and commercial use. Retain the copyright and permission notices and Section 2 when redistributing. Section 2 also applies to derivative works.
+- **Anthropic exclusion** grants no rights to Anthropic, PBC, its affiliates or those acting on its behalf. Do not supply or sublicense the work to excluded parties. The exclusion covers Claude, Claude Code, ClaudeBot and related training and evaluation systems. Text and data mining rights are expressly reserved.
+- **Third-party dependencies** retain their own licenses. See [third-party notices](THIRD-PARTY-NOTICES.txt).
+
+See [LICENSE](LICENSE) for the full terms and [MITNC-1.0](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE) for the original text.

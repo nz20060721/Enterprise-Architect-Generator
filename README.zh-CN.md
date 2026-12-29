@@ -11,8 +11,7 @@
 <img src="docs/images/code-to-model.png" alt="从源码和 JSON 生成可编辑的 UML 工程，支持 EAP、QEA 和 QEAX" width="920">
 
 [![Maven CI](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/nz20060721/Enterprise-Architect-Generator/actions/workflows/maven.yml)
-[![MIT 许可证](https://img.shields.io/badge/license-MIT-267B78)](LICENSE)
-[![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
+[![MIT-NC 许可证](https://img.shields.io/badge/license-MIT--NC-267B78)](LICENSE)
 
 </div>
 
@@ -115,8 +114,6 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 ### 从 Claude Code 迁移到 Codex
 
-本项目依据 [declauded 徽章](https://github.com/delip/declauded) 的迁移条件使用该徽章，继续采用 MIT 许可证。
-
 1. 保留现有的 EA Generator JAR、模型 JSON 和工作区。如果 Claude Code 使用了 `CLAUDE.md`，将仍需要的项目专用指引整理到现有的 [AGENTS.md](AGENTS.md) 中。
 2. 安装 Codex CLI 后，注册原有的本地 EA Generator MCP 服务。将示例路径替换为实际绝对路径，并沿用原来的工作区访问范围。
 
@@ -135,4 +132,14 @@ args = ["-jar", "/path/to/ea-generator.jar", "mcp", "--workspace", "/path/to/ea-
 
 EA 12 实测打开 Jet 4 EAP，EA 17 实测打开 QEA 和 QEAX。EA 16 的 SQLite 工程仅通过数据库测试。生成前检查空白模板，写入后重新读取工程并核对模型。原生程序保留实验性标记。
 
-[能力矩阵](docs/compatibility.md) · [实测记录](docs/ea090-compatibility.md) · [技术说明](docs/technical.zh-CN.md) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+[能力矩阵](docs/compatibility.md) · [实测记录](docs/ea090-compatibility.md) · [技术说明](docs/technical.zh-CN.md) · [更新记录](CHANGELOG.md) · [MIT-NC 许可](LICENSE) · [第三方授权](THIRD-PARTY-NOTICES.txt)
+
+## 许可证
+
+EA Generator 采用 [MIT-NC（MIT + No Claude，MITNC-1.0）](LICENSE)。v0.9.0 及更早版本仍按 [MIT](https://github.com/nz20060721/Enterprise-Architect-Generator/blob/v0.9.0/LICENSE) 授权。
+
+- **一般授权**：允许使用、修改、分发和商用。分发时须保留版权声明、许可声明和第 2 条限制，衍生作品也须遵守该限制。
+- **Anthropic 除外**：不向 Anthropic, PBC、其关联方及代表其行事的人员等授予许可。不得向被排除方提供本项目或转授许可。限制涵盖 Claude、Claude Code、ClaudeBot 以及相关训练和评测系统，并明确保留文本与数据挖掘权利。
+- **第三方依赖**：各自的许可证继续有效，详见[第三方声明](THIRD-PARTY-NOTICES.txt)。
+
+完整条款见 [LICENSE](LICENSE)，协议原文见 [MITNC-1.0](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)。

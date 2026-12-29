@@ -7,8 +7,8 @@
   <version>0.9.0</version>
   <licenses>
     <license>
-      <name>MIT License</name>
-      <url>https://opensource.org/license/mit</url>
+      <name>MIT + No Claude (MITNC-1.0)</name>
+      <url>https://github.com/nz20060721/Enterprise-Architect-Generator/blob/main/LICENSE</url>
       <distribution>repo</distribution>
     </license>
   </licenses>
