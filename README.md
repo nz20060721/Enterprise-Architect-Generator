@@ -2,6 +2,12 @@
 
 # Enterprise-Architect-Generator
 
+**v0.10.0 development · Editable projects and independent UML rendering**
+
+Render JSON, IR or existing projects without EA. Agents can inspect geometry with `render-check --json`. [CLI, MCP and Python SDK](docs/rendering.md) use the same engine. The v0.9.0 downloads below predate these commands.
+
+<img src="docs/rendered/sequence.svg" width="680" alt="Book a service appointment">
+
 **Turn source code or JSON into editable Enterprise Architect projects**
 
 [Quick start](#quick-start) · [Code to Model](#code-to-model) · [Seven UML diagrams](#see-the-results) · [Update a project](#update-a-project) · [Agent and MCP](#agent-and-mcp) · [简体中文](README.zh-CN.md)
@@ -32,6 +38,52 @@ java -jar ea-generator.jar inspect dealership.qea --json
 Open `dealership.qea` in EA to see three packages and seven diagrams. For a Jet 4 template use `--template blank.eapx --output dealership.eap`. Choose a new output path for each generation.
 
 ## See the results
+
+### Independent renderer · actual SVG output
+
+<details><summary>class</summary>
+
+![class](docs/rendered/class.svg)
+
+</details>
+
+<details><summary>use-case</summary>
+
+![use-case](docs/rendered/use-case.svg)
+
+</details>
+
+<details><summary>component</summary>
+
+![component](docs/rendered/component.svg)
+
+</details>
+
+<details><summary>sequence</summary>
+
+![sequence](docs/rendered/sequence.svg)
+
+</details>
+
+<details><summary>activity</summary>
+
+![activity](docs/rendered/activity.svg)
+
+</details>
+
+<details><summary>state-machine</summary>
+
+![state-machine](docs/rendered/state-machine.svg)
+
+</details>
+
+<details><summary>deployment</summary>
+
+![deployment](docs/rendered/deployment.svg)
+
+</details>
+
+[EA Generator · self views](docs/rendering-architecture.md)
 
 The [dealership model](examples/dealership-service.json) describes one service workflow in seven views. These EA 12 previews link to the full-size images.
 

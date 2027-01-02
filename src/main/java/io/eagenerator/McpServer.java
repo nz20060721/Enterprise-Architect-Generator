@@ -39,7 +39,7 @@ final class McpServer {
             for (Argument argument : arguments) {
                 boolean value = argument.mode() == Mode.VALUE || argument.mode() == Mode.OPTIONAL_VALUE;
                 var property = properties.putObject(argument.name()).put("type", "string")
-                        .put("description", value ? "Source analysis " + argument.name() : "A " + argument.name() + " path inside the configured workspace.");
+                        .put("description", value ? "Option " + argument.name() : "A " + argument.name() + " path inside the configured workspace.");
                 if (argument.name().equals("language")) {
                     var choices = property.putArray("enum"); SourceAnalyzer.LANGUAGES.forEach(choices::add);
                 }
@@ -55,6 +55,15 @@ final class McpServer {
         return new Tool(command, description, List.of(arguments));
     }
 
+    private static Tool renderTool(String command, String description) {
+        var arguments = new ArrayList<Argument>();
+        arguments.add(in("input"));
+        if (command.equals("render")) arguments.add(out("output"));
+        for (String name : List.of("diagram", "diagramId", "layout", "routing", "theme", "format"))
+            arguments.add(new Argument(name, Mode.OPTIONAL_VALUE));
+        return new Tool(command, description, arguments);
+    }
+
     private static final List<Tool> TOOLS = List.of(
             tool("capabilities", "Discover supported formats, commands and diagram kinds."),
             tool("analyze", "Statically parse source text into IR v2; no project code is executed. Optionally save a new model file.", in("source"),
@@ -64,6 +73,9 @@ final class McpServer {
             tool("validate", "Validate a JSON model and return its canonical form.", in("model")),
             tool("generate", "Generate an EA project from a JSON model and a blank template, optionally reusing node positions and sizes from layoutFrom.",
                     in("model"), in("template"), out("output"), new Argument("layoutFrom", Mode.OPTIONAL_INPUT)),
+            tool("list-diagrams", "List IDs and package paths for a model or project.", in("input")),
+            renderTool("render", "Create a new local diagram file or directory."),
+            renderTool("render-check", "Inspect geometry without writing output."),
             tool("inspect", "Read EA diagram names, types and package IDs.", in("project")),
             tool("query", "Read shared model definitions, memberships and native GUIDs.", in("project")),
             tool("check", "Validate portable model references and report layout quality indicators.", in("project")),
@@ -176,6 +188,10 @@ final class McpServer {
                 if (!value.isTextual() || value.asText().isBlank()) {
                     throw new IllegalArgumentException(arg.name() + " must be a nonempty path.");
                 }
+                if (tool.command().startsWith("render") && !arg.name().equals("input")) {
+                    if (value.asText().startsWith("--")) throw new IllegalArgumentException("Unexpected option");
+                    command.add(arg.name().equals("diagramId") ? "--diagram-id" : "--" + arg.name());
+                }
                 if ("backup".equals(arg.name())) command.add("--backup");
                 if ("generate".equals(tool.command()) && !"model".equals(arg.name())) {
                     command.add("layoutFrom".equals(arg.name()) ? "--layout-from" : "--" + arg.name());
@@ -191,6 +207,16 @@ final class McpServer {
             var output = new PrintStream(bytes, true, StandardCharsets.UTF_8);
             int exit = Main.run(command.toArray(String[]::new), output, output);
             String payload = bytes.toString(StandardCharsets.UTF_8).strip();
+            if (tool.command().startsWith("render") || tool.command().equals("list-diagrams")) {
+                var structured = JSON.readTree(payload);
+                if (payload.length() > 65536 && structured.path("result") instanceof ObjectNode report) {
+                    report.remove(List.of("diagrams", "diagnostics"));
+                    report.put("truncated", true);
+                    payload = JSON.writeValueAsString(structured);
+                }
+                return Map.of("isError", exit != 0, "structuredContent", structured,
+                        "content", List.of(Map.of("type","text","text",payload)));
+            }
             return Map.of("isError", exit != 0, "content", List.of(Map.of("type", "text", "text", payload)));
         } catch (IOException e) {
             return Map.of("isError", true, "content", List.of(Map.of("type", "text", "text", e.getMessage())));

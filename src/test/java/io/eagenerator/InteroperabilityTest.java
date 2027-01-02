@@ -215,13 +215,19 @@ final class InteroperabilityTest {
                 {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"ea_validate","arguments":{"model":"../outside.json"}}}
                 {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"ea_generate","arguments":{"model":"model.json","template":"base.qea","output":"regenerated.qea","layoutFrom":"mcp.qea"}}}
                 {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"ea_generate","arguments":{"model":"model.json","template":"base.qea","output":"outside.qea","layoutFrom":"../outside.qea"}}}
+                {"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"ea_render","arguments":{"input":"mcp.qea","output":"view.html","theme":"dark"}}}
+                {"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"ea_render","arguments":{"input":"model.json","output":"../escape.html"}}}
+                {"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"ea_render_check","arguments":{"input":"model.json"}}}
+                {"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"ea_list_diagrams","arguments":{"input":"model.json"}}}
                 """;
         var output = new ByteArrayOutputStream();
         McpServer.serve(temp, new ByteArrayInputStream(requests.getBytes(StandardCharsets.UTF_8)), output);
         var lines = output.toString(StandardCharsets.UTF_8).lines().toList();
-        assertEquals(7, lines.size());
+        assertEquals(11, lines.size());
+        assertTrue(Files.exists(temp.resolve("view.html")));
+        for(int i=7;i<=10;i++) assertEquals(i==8,JSON.readTree(lines.get(i)).at("/result/isError").asBoolean());
         assertEquals("2025-06-18", JSON.readTree(lines.get(0)).at("/result/protocolVersion").asText());
-        assertEquals(14, JSON.readTree(lines.get(1)).at("/result/tools").size());
+        assertEquals(17, JSON.readTree(lines.get(1)).at("/result/tools").size());
         assertFalse(JSON.readTree(lines.get(2)).at("/result/isError").asBoolean());
         var exported = JSON.readTree(JSON.readTree(lines.get(3)).at("/result/content/0/text").asText());
         assertEquals(4, exported.at("/result/snapshot/tables/t_diagram/rows").size());

@@ -48,3 +48,5 @@ Source analysis runtime dependencies (installed separately; not bundled in the J
 Experimental Native Image builds use GraalVM Community and its included runtime
 components under the licenses and notices of the selected distribution. The
 platform archive must include the relevant JAR and GraalVM license notices.
+
+Independent rendering uses JDK APIs for geometry, local font outlines and PNG encoding. No additional runtime libraries, fonts or EA artwork are bundled.

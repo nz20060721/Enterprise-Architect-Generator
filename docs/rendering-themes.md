@@ -1,0 +1,7 @@
+# Rendering styles and print
+
+Choose `--theme modern` (default blue), `classic` (warm), `monochrome` (print) or `dark`. The palette does not change model semantics. Use `--background "#ffffff"`, `--transparent` or `--margin 32` for the canvas. Use `--compact` to omit empty class compartments or `--hide find,save` to hide members by name. Hidden members remain in the input.
+
+SVG and HTML request Microsoft YaHei, PingFang SC, Noto Sans CJK SC, Source Han Sans, then sans-serif. Text stays selectable. The viewer and its installed fonts determine final metrics. Browser rendering can differ from the width estimates. No fonts are embedded. HTML offers package paths, diagram switching, search in the active view, click inspection, link highlighting, cross-view shared ID navigation, wheel zoom, pointer pan, fit, reset, color inversion and original SVG download.
+
+PNG and PDF require the JAR. Supply a trusted TrueType file with `--font PATH` or install fonts covering the text. Missing glyphs produce a failure. PNG accepts `--scale 1|2|3` and `--dpi N` relative to 96. Explicit width or height takes priority. Both dimensions fit proportionally with padding. DPI affects raster dimensions only. Maximum size is 16 million pixels and 50,000 per side. SVG accepts scale and dimensions. PDF uses A4 portrait by default, supports `--page a3`, `--landscape` and `--titles` for page number and title. Every selected diagram gets a page. Text is vector outlines and cannot be searched. Check font licenses before distributing generated documents.

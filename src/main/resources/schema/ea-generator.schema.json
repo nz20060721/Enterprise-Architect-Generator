@@ -4,6 +4,26 @@
   "description": "IR v2 defines shared elements and diagram occurrences, including models emitted by the analyze command. Source diagnostics and symbol locations belong to the separate analysis response; the model itself remains valid IR v2. IR v1 and legacy use case JSON remain supported. Run validate for cross-reference, semantic and coordinate checks.",
   "x-ea-contract": {
     "version": 1,
+    "rendering": {
+      "uml": {
+        "use-case": {"elements": ["actor", "useCase", "boundary"], "relationships": ["association", "include", "extend", "generalization"]},
+        "class": {"elements": ["class", "interface", "enumeration", "record"], "relationships": ["association", "generalization", "aggregation", "composition", "dependency", "realization"]},
+        "component": {"elements": ["component", "interface", "port"], "relationships": ["dependency", "realization"]},
+        "sequence": {"elements": ["lifeline", "actor"], "relationships": ["message", "asyncMessage", "reply"]},
+        "activity": {"elements": ["action", "initial", "final", "decision", "merge", "fork", "join", "partition", "object"], "relationships": ["controlFlow", "objectFlow"]},
+        "state-machine": {"elements": ["state", "initial", "final"], "relationships": ["transition"]},
+        "deployment": {"elements": ["node", "device", "executionEnvironment", "artifact"], "relationships": ["deploy", "communicationPath"]}
+      },
+      "engine": "independent", "requiresEnterpriseArchitect": false,
+      "themes": ["classic", "modern", "monochrome", "dark"],
+      "layouts": ["preserve", "auto", "hybrid"], "routings": ["auto", "straight", "orthogonal"],
+      "formats": {
+        "svg": {"jvm":"Stable", "native-image":"Experimental"},
+        "html": {"jvm":"Experimental", "native-image":"Experimental"},
+        "png": {"jvm":"Experimental", "native-image":"Unsupported"},
+        "pdf": {"jvm":"Experimental", "native-image":"Unsupported"}
+      }
+    },
     "runtime": {"jvm": "Stable", "native-image": "Experimental"},
     "languages": {
       "java": {"jvm": "Stable", "native-image": "Partial"},

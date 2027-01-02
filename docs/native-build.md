@@ -21,3 +21,7 @@ Repeated `package` builds recreate the thin JAR before shading so the native pro
 The platform packaging script creates ZIP (Windows) or tar.gz (Linux/macOS) with license notices and SHA-256. CI uploads artifacts only after successful tests and does not create releases. The JAR and wheel remain separate. The experimental images are unsigned/not Apple-notarized. Check download hash and provenance and use your OS's supported per-file approval procedure if needed; do not disable system security globally. Source parser dependencies are separately installed. No native binary from Linux or Windows is distributed as a macOS executable.
 
 If the toolchain or metadata is unavailable, use the JAR; do not disable functionality or safety checks to get a native build. A synthetic database pass is **Database-tested**, not a real EA desktop validation. Wine/CrossOver client behavior is a separate scope.
+
+## Rendering reachability
+
+The native build initializes RenderCommand at build time to exclude the JDK font and image backend. The same smoke script traces and verifies JSON, IR, HTML, diagnostics and synthetic EAP/QEA/QEAX rendering. SVG uses only geometry and viewer fonts. PNG, PDF and font files require the JAR. A successful trace alone does not verify the image.

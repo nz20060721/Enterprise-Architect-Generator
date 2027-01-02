@@ -70,10 +70,19 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ea-native-') as directory:
         tmp = Path(directory)
         caps = call('capabilities')
-        assert caps['version'] == '0.9.0'
+        assert caps['version'] == '0.10.0'
         assert caps['runtime']['kind'] == ('jvm' if args.trace or args.jar else 'native-image')
         contract = call('capabilities', '--schema')['schema']['x-ea-contract']
         assert caps['contract'] == contract
+        assert caps['rendering'] == contract['rendering']
+        sample = ROOT / 'examples' / 'dealership-service.json'
+        for example in ['library-project', 'order-fulfilment', 'dealership-service', 'shared-library']:
+            model = ROOT / 'examples' / (example + '.json')
+            assert call('render-check', model)['diagramCount'] > 0
+            call('render', model, '--output', tmp / example)
+            assert (tmp / example / 'diagram-1.svg').read_bytes().startswith(b'<svg')
+        call('render', sample, '--output', tmp / 'preview.html')
+        assert call('list-diagrams', sample)['diagrams']
         runtime = caps['runtime']['kind']
         support = caps['support']
         assert support['runtime'] == contract['runtime'][runtime]
@@ -134,6 +143,7 @@ def main():
         call('generate', flow_model, '--template', FIXTURES / 'blank.qea', '--output', overlap_project)
         issues = call('check', overlap_project)['layoutIssues']
         assert issues and set(issues[0]) == {'code', 'diagram', 'ids'}
+        call('render', flow_project, '--output', tmp / 'flow.html')
         assert len(call('query', flow_project)['model']['diagrams']) == 7
         source = tmp / 'python.json'
         for ext in ('eap', 'qea', 'qeax'):
@@ -143,6 +153,10 @@ def main():
             header = project.read_bytes()[:32]
             assert (b'Standard Jet DB' in header if ext == 'eap' else header.startswith(b'SQLite format 3\x00'))
             call('inspect', project)
+            before = hashlib.sha256(project.read_bytes()).digest()
+            call('render', project, '--output', tmp / ('views-' + ext))
+            assert call('render-check', project)['strategy'] == 'preserve'
+            assert hashlib.sha256(project.read_bytes()).digest() == before
             current = call('query', project)['model']
             assert any(e['name'] == '图书馆' for e in current['elements'])
             call('export', project)

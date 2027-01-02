@@ -20,11 +20,14 @@ import static io.eagenerator.CliFailure.Code.*;
 
 public final class Main {
     private static final int API_VERSION = 1;
-    static final String VERSION = "0.9.0";
+    static final String VERSION = "0.10.0";
     private static final String USAGE_TEXT = """
             java -jar ea-generator.jar capabilities [--schema] [--json]
             java -jar ea-generator.jar analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust [--project-id ID] [--exclude GLOB] [--max-files N] [--output MODEL.json] [--json]
             java -jar ea-generator.jar sync SOURCE --language LANGUAGE --baseline OLD.json --project PROJECT --dry-run [--review REVIEW.json] [--exclude GLOB] [--max-files N] [--json]
+            java -jar ea-generator.jar render INPUT --output FILE_OR_DIR [--format svg|html|png|pdf] [--diagram NAME|--diagram-id ID|--all] [--json]
+            java -jar ea-generator.jar render-check INPUT [--strict] [--json]
+            java -jar ea-generator.jar list-diagrams INPUT [--json]
             java -jar ea-generator.jar validate MODEL.json [--json]
             java -jar ea-generator.jar generate MODEL.json --template BASE --output PROJECT [--format eap|qea|qeax] [--layout-from PREVIOUS] [--json]
             java -jar ea-generator.jar generate MODEL.json BASE PROJECT [--json]
@@ -97,6 +100,7 @@ public final class Main {
             Outcome outcome = switch (command) {
                 case "capabilities" -> capabilities(words);
                 case "analyze", "sync" -> source(words, command.equals("sync"));
+                case "render", "render-check", "list-diagrams" -> structured(RenderCommand.run(command,words));
                 case "validate" -> validate(singlePath(words, command));
                 case "generate" -> generate(words);
                 case "inspect" -> inspect(singlePath(words, command));
@@ -332,6 +336,7 @@ public final class Main {
         return new Outcome(Map.ofEntries(Map.entry("version", version), Map.entry("irVersion", 2),
                 Map.entry("irVersions", List.of(1, 2)), Map.entry("json", true),
                 Map.entry("argumentTransport", "base64-json-utf8"),
+                Map.entry("rendering", contract.path("rendering")),
                 Map.entry("commands", McpServer.commands()),
                 Map.entry("runtime", Map.of("kind", SourceAnalyzer.nativeRuntime() ? "native-image" : "jvm", "os", System.getProperty("os.name"), "arch", System.getProperty("os.arch"))),
                 Map.entry("sourceAnalysis", SourceAnalyzer.capabilities(contract)),
