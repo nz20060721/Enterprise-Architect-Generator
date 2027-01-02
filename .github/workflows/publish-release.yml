@@ -1,24 +1,8 @@
 name: Publish verified release
 
 on:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Release tag (vX.Y.Z)
-        required: true
-        type: string
-      source_sha:
-        description: Exact successfully tested PR head SHA
-        required: true
-        type: string
-      maven_run:
-        description: Successful Maven CI workflow run ID
-        required: true
-        type: string
-      native_run:
-        description: Successful Native Image workflow run ID
-        required: true
-        type: string
+  push:
+    branches: [publish/v0.10.0]
 
 permissions:
   contents: write
@@ -30,18 +14,20 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/publish/v0.10.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
-      SOURCE_SHA: ${{ inputs.source_sha }}
-      MAVEN_RUN: ${{ inputs.maven_run }}
-      NATIVE_RUN: ${{ inputs.native_run }}
+      TAG: v0.10.0
+      RELEASE_SHA: 360b259d46806db48ab30d58316b910df011210b
+      SOURCE_SHA: 3c2a8b00c1233cdaedaeba1e642ccb9ad049d2b4
+      MAVEN_RUN: "53258768395"
+      NATIVE_RUN: "53258768361"
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ env.RELEASE_SHA }}
           fetch-depth: 0
           persist-credentials: false
       - name: Verify release provenance
@@ -51,14 +37,16 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$MAVEN_RUN" =~ ^[0-9]+$ && "$NATIVE_RUN" =~ ^[0-9]+$ ]]
-          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          [[ "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]]
+          [[ "$(git rev-parse refs/remotes/origin/main)" == "$RELEASE_SHA" ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" "$RELEASE_SHA"
           # The release commit may add documentation or this publisher, never untested engine code.
           while IFS= read -r path; do
             case "$path" in
               ''|README.md|README.zh-CN.md|CHANGELOG.md|docs/ea070-compatibility.md|.github/workflows/publish-release.yml) ;;
               *) echo "Untested release change: $path" >&2; exit 1 ;;
             esac
-          done < <(git diff --name-only "$SOURCE_SHA" "$GITHUB_SHA")
+          done < <(git diff --name-only "$SOURCE_SHA" "$RELEASE_SHA")
           version="${TAG#v}"
           grep -Fq "<version>$version</version>" pom.xml
           grep -Fxq "version = $version" setup.cfg
@@ -107,11 +95,19 @@ jobs:
           version = os.environ['TAG'][1:]
           with zipfile.ZipFile(out / f'EA-Generator-{version}-bin.zip', 'w', zipfile.ZIP_DEFLATED) as bundle:
               bundle.write(out / 'ea-generator.jar', 'ea-generator.jar')
-              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd', 'AGENTS.md', 'CHANGELOG.md', 'tools/source-parsers.txt', 'tools/compatibility.py', 'tools/benchmark_repositories.py', 'tools/benchmark_source.py', 'src/main/resources/schema/ea-generator.schema.json'):
-                  bundle.write(name)
+              for name in ('LICENSE', 'THIRD-PARTY-NOTICES.txt', 'README.md', 'README.zh-CN.md', 'generate.cmd', 'AGENTS.md', 'CHANGELOG.md', 'tools/source-parsers.txt', 'tools/compatibility.py', 'tools/benchmark_repositories.py', 'tools/benchmark_source.py', 'tools/render_examples.py', 'tools/render_benchmark.py', 'src/main/resources/schema/ea-generator.schema.json'):
+                  if name.startswith('README'):
+                      text = Path(name).read_text(encoding='utf-8')
+                      text = text.replace('v0.10.0 development', 'v0.10.0').replace('v0.10.0 开发版', 'v0.10.0')
+                      text = text.replace(' The v0.9.0 downloads below predate these commands.', '').replace('下方 v0.9.0 下载包不包含新命令。', '')
+                      bundle.writestr(name, ''.join(line.replace('0.9.0', version) if '/releases/download/' in line else line for line in text.splitlines(True)))
+                  elif name == 'CHANGELOG.md':
+                      bundle.writestr(name, Path(name).read_text(encoding='utf-8').replace('Independent UML rendering (unreleased)', 'Independent UML rendering'))
+                  else:
+                      bundle.write(name)
               tracked = subprocess.check_output(['git','ls-files','-z','examples','docs']).decode().split('\0')
               for name in tracked:
-                  if name and Path(name).suffix.lower() in {'.json', '.py', '.ts', '.js', '.java', '.xml', '.yaml', '.png', '.md'}:
+                  if name and Path(name).suffix.lower() in {'.json', '.py', '.ts', '.js', '.java', '.xml', '.yaml', '.png', '.svg', '.md'}:
                       bundle.write(name)
           PY
           (cd "$out" && sha256sum -- * > SHA256SUMS.txt && sha256sum --check SHA256SUMS.txt)
@@ -133,16 +129,22 @@ jobs:
           Path(dest).write_text('\n'.join(lines[start:end]).strip() + '\n\n', encoding='utf-8')
           PY
           cat >> "$notes" <<EOF
+          ### Independent UML rendering
+          - Render seven diagram families from JSON, IR v1/v2, EAP, QEA and QEAX without installing EA.
+          - SVG and offline HTML work on all three tested native platforms. Use the JAR for PNG and vector PDF.
+          - [Rendering guide](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_SHA/docs/rendering.md) · [Examples](https://github.com/$GITHUB_REPOSITORY/tree/$RELEASE_SHA/docs/rendered)
+          - v0.10.0 uses [MITNC-1.0](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_SHA/LICENSE). Earlier releases through v0.9.0 retain their original MIT license.
+
           ### Download and verification
           - Java binary ZIP or standalone JAR (Java 17+); Python wheel uses an installed native engine or explicit JAR fallback.
           - Experimental standalone executables: Windows x64, Linux x64, macOS ARM64. Native source parsers still require their documented trusted runtimes; Native Java uses Tree-sitter through Python. The JAR uses a full JDK for Java analysis.
           - All assets are covered by \`SHA256SUMS.txt\`. Native images are unsigned / not Apple-notarized. No EA template is distributed; use your own compatible legal blank template.
-          - Tested source commit: \`$SOURCE_SHA\`; release target: \`$GITHUB_SHA\` (only release documentation/workflow changes allowed).
+          - Tested source commit: \`$SOURCE_SHA\`; release target: \`$RELEASE_SHA\` (only release documentation/workflow changes allowed).
           - [Maven CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$MAVEN_RUN) · [Native Image CI](https://github.com/$GITHUB_REPOSITORY/actions/runs/$NATIVE_RUN)
-          - [Capability matrix](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/compatibility.md) · [Client acceptance](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/ea090-compatibility.md) · [Repository benchmarks](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/repository-benchmarks.md)
-          - EA 12 opened Jet 4 EAP and EA 17 opened QEA and QEAX. Both activated and exported the two shared-library diagrams. EA 16 SQLite coverage is database-tested only.
+          - [Capability matrix](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_SHA/docs/compatibility.md) · [Client acceptance](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_SHA/docs/ea090-compatibility.md) · [Repository benchmarks](https://github.com/$GITHUB_REPOSITORY/blob/$RELEASE_SHA/docs/repository-benchmarks.md)
+          - Prior v0.9.0 client evidence: EA 12 opened Jet 4 EAP and EA 17 opened QEA and QEAX. Both activated and exported the two shared-library diagrams. EA 16 SQLite coverage is database-tested only.
           EOF
-          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG — Reliability & Contract First" --notes-file "$notes" --draft
+          gh release create "$TAG" "$out"/* --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" --title "$TAG — Independent UML Rendering Engine" --notes-file "$notes" --draft
           # Confirm exact names, sizes and digests from GitHub before making the release public.
           gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --slurp > "$RUNNER_TEMP/release-assets.json"
           export RELEASE_OUT="$out"
@@ -162,3 +164,7 @@ jobs:
           PY
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e --arg tag "$TAG" '.tag_name == $tag and .draft == false and (.assets|length)==9'
+          mkdir -p "$RUNNER_TEMP/published"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published"
+          (cd "$RUNNER_TEMP/published" && cmp SHA256SUMS.txt "$out/SHA256SUMS.txt" && sha256sum --check SHA256SUMS.txt)
