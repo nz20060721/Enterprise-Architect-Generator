@@ -2,6 +2,12 @@
 
 # Enterprise-Architect-Generator
 
+**v0.10.0 开发版 · 原生可编辑工程 + 独立 UML 渲染**
+
+无需安装 EA 即可从 JSON、IR 和已有工程生成 SVG，或用 `render-check --json` 检查布局。使用 [CLI、MCP 和 Python SDK](docs/rendering.md) 访问同一引擎。下方 v0.9.0 下载包不包含新命令。
+
+<img src="docs/rendered/sequence.svg" width="680" alt="Book a service appointment">
+
 **把源代码或 JSON 变成可编辑的 Enterprise Architect 工程**
 
 [快速开始](#快速开始) · [源码建模](#源码建模) · [七种 UML 图](#成果展示) · [增量更新](#增量更新) · [Agent 与 MCP](#agent-与-mcp) · [English](README.md)
@@ -32,6 +38,52 @@ java -jar ea-generator.jar inspect dealership.qea --json
 在 EA 中打开 `dealership.qea`，可以看到三个包和七张图。使用 Jet 4 模板时，将参数改为 `--template blank.eapx --output dealership.eap`。已有工程请使用新的输出路径。
 
 ## 成果展示
+
+### 独立渲染 · 实际 SVG 输出
+
+<details><summary>class</summary>
+
+![class](docs/rendered/class.svg)
+
+</details>
+
+<details><summary>use-case</summary>
+
+![use-case](docs/rendered/use-case.svg)
+
+</details>
+
+<details><summary>component</summary>
+
+![component](docs/rendered/component.svg)
+
+</details>
+
+<details><summary>sequence</summary>
+
+![sequence](docs/rendered/sequence.svg)
+
+</details>
+
+<details><summary>activity</summary>
+
+![activity](docs/rendered/activity.svg)
+
+</details>
+
+<details><summary>state-machine</summary>
+
+![state-machine](docs/rendered/state-machine.svg)
+
+</details>
+
+<details><summary>deployment</summary>
+
+![deployment](docs/rendered/deployment.svg)
+
+</details>
+
+[EA Generator · self views](docs/rendering-architecture.md)
 
 [汽车售后服务模型](examples/dealership-service.json)用七张图描述同一套业务。点击图片查看原图。以下是 EA 12 中的实际效果。
 

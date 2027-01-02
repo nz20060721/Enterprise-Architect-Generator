@@ -32,3 +32,5 @@ All seven diagram kinds accept optional `layout` properties. Specify `x` and `y`
 - Source analysis: `analyze SOURCE --language java|python|typescript|javascript|csharp|cpp|go|rust --output NEW.json --json` yields IR v2 class, component, sequence and activity views, plus deployment views from Compose; source graphs are syntax-only, with unresolved diagnostics.
 - Safe source sync: `sync SOURCE --language LANGUAGE --baseline OLD.json --project SYSTEM.qea --dry-run [--review REVIEW.json] --json`; use update/rollback after review. Jet 4 EAP, QEA and QEAX support IR v2 updates.
 - [Code to Model](docs/code-to-model.md), [Python SDK](docs/python-sdk.md), [Native Image](docs/native-build.md), [verification](docs/ea070-compatibility.md).
+
+- Independent rendering: docs/rendering.md. Discover views with list-diagrams, inspect with render-check and publish a new file with render.

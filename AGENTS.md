@@ -10,3 +10,5 @@
 
 - Edit the `x-ea-contract` section of the packaged schema for capability changes. Regenerate with `python tools/compatibility.py` and verify with `--check`. Keep runtime availability and client evidence distinct.
 - Run the [repository benchmarks](docs/repository-benchmarks.md) with trusted parser installations outside the scanned tree. Keep external archives, EA templates and generated projects out of commits. Use [client acceptance records](docs/ea090-compatibility.md) for exact tested builds.
+
+Run `python tools/render_examples.py` after packaging. Review geometry and semantic changes before deliberately refreshing examples. Keep RenderPrint unreachable in Native Image. See [independent rendering](docs/rendering.md).

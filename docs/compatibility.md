@@ -26,6 +26,15 @@ Stable 表示已验证的限定范围，Experimental 表示实验性实现，Par
 | go | Experimental | Experimental |
 | rust | Experimental | Experimental |
 
+## Rendering / 独立渲染
+
+| Format | jvm | native-image |
+| --- | --- | --- |
+| svg | Stable | Experimental |
+| html | Experimental | Experimental |
+| png | Experimental | Unsupported |
+| pdf | Experimental | Unsupported |
+
 ## Features / 功能
 
 | Feature | jvm | native-image |

@@ -77,8 +77,8 @@ class Engine:
         self.platform = platform.system().lower()
         self.architecture = platform.machine().lower()
         self._capabilities = self.run("capabilities")
-        if self._capabilities.get("irVersion") != 2 or not str(self._capabilities.get("version", "")).startswith(("0.8.", "0.9.")):
-            raise EngineError("INCOMPATIBLE_BACKEND", "SDK 0.9 requires an EA Generator 0.8 or 0.9 backend with IR v2.")
+        if self._capabilities.get("irVersion") != 2 or not str(self._capabilities.get("version", "")).startswith(("0.8.", "0.9.", "0.10.")):
+            raise EngineError("INCOMPATIBLE_BACKEND", "SDK 0.10 requires an EA Generator 0.8 to 0.10 backend with IR v2.")
         expected = "native-image" if self.backend == "native" else "jvm"
         if self._capabilities.get("runtime", {}).get("kind") != expected:
             raise EngineError("INCOMPATIBLE_BACKEND", "Backend did not report the expected runtime: " + expected)
@@ -148,6 +148,55 @@ class Project:
         self.model = dict(model)
         self.engine = engine if engine is not None else Engine()
         self.analysis = analysis
+        self._project_path: Optional[Path] = None
+
+    @classmethod
+    def open(cls, path: PathLike, engine: Optional[Engine] = None) -> "Project":
+        """Snapshot the shared model and render from the original read-only project."""
+        selected = engine if engine is not None else Engine()
+        source = Path(path).resolve()
+        project = cls(selected.export(source), selected)
+        project._project_path = source
+        return project
+
+    def _render(self, command: str, *args: PathLike) -> Result:
+        if not self.engine.capabilities().get("rendering"):
+            raise EngineError("UNSUPPORTED_FEATURE", "Rendering requires an EA Generator 0.10 backend.")
+        if self._project_path is not None:
+            return self.engine.run(command, self._project_path, *args)
+        with tempfile.TemporaryDirectory(prefix="ea-render-") as directory:
+            path = Path(directory) / "model.json"
+            self.save(path)
+            return self.engine.run(command, path, *args)
+
+    def list_diagrams(self) -> Result:
+        return self._render("list-diagrams")
+
+    def render(self, output: PathLike, *, diagram: Optional[str] = None,
+               diagram_id: Optional[str] = None, theme: str = "modern",
+               layout: Optional[str] = None, routing: str = "auto", strict: bool = False,
+               format: Optional[str] = None, scale: int = 1, transparent: bool = False,
+               font: Optional[PathLike] = None) -> Result:
+        args: List[PathLike] = ["--output", output, "--theme", theme, "--routing", routing, "--scale", str(scale)]
+        for option, value in (("--diagram", diagram), ("--diagram-id", diagram_id), ("--layout", layout),
+                              ("--format", format), ("--font", font)):
+            if value is not None:
+                args.extend([option, value])
+        if strict:
+            args.append("--strict")
+        if transparent:
+            args.append("--transparent")
+        return self._render("render", *args)
+
+    def render_check(self, *, diagram: Optional[str] = None, diagram_id: Optional[str] = None,
+                     layout: Optional[str] = None, routing: str = "auto", strict: bool = False) -> Result:
+        args: List[PathLike] = ["--routing", routing]
+        for key, value in (("--diagram", diagram), ("--diagram-id", diagram_id), ("--layout", layout)):
+            if value is not None:
+                args.extend([key, value])
+        if strict:
+            args.append("--strict")
+        return self._render("render-check", *args)
 
     @classmethod
     def from_source(cls, source: PathLike, language: str, engine: Optional[Engine] = None,

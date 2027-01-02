@@ -33,3 +33,7 @@ The source tools never execute project code, build scripts, imports or plugins. 
 ## Capability negotiation
 
 Call `ea_capabilities` after initialization. Parse the JSON envelope in `content[0].text` and inspect `result.support` and `result.sourceAnalysis.languages` on this server. The language enum describes accepted input values. Runtime probes decide availability. Missing parsers return `isError: true` with `UNSUPPORTED_FEATURE`. Use `ea_check` to distinguish pass and layout warnings. See the [matrix](compatibility.md) and [CLI contract](agent-cli.md).
+
+## Read-only diagrams
+
+Use `ea_list_diagrams` with `{"input":"project.qea"}`, `ea_render_check` with the same input, or `ea_render` with `{"input":"project.qea","output":"views.html","theme":"modern"}`. Optional string selectors are diagram and diagramId. Other options include layout, routing, theme and format. Paths are workspace bounded. Responses include structuredContent and text, with paths and counts instead of inline files. Use the [manifest](rendering.md) for large results.

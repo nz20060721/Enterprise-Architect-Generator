@@ -87,3 +87,7 @@ Obtain the blank EABase template yourself. The source and binary distributions p
 ## Source and native evidence
 
 See [Code to Model verification](ea070-compatibility.md) for per-platform, database and real-client status distinct from historical IR generation and editing tests. See [Native Image](native-build.md) for experimental independent builds.
+
+## Rendering evidence
+
+[Rendering](rendering.md) reuses the read-only shared graph. Windows JDK 17 tests include synthetic Jet and SQLite round trips plus local v0.9 acceptance projects in EAP, QEA and QEAX with two views each and identical before/after hashes. This is database evidence only. No new client acceptance is claimed.

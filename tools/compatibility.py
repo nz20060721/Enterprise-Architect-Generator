@@ -35,6 +35,7 @@ def render(contract):
         '实际运行时以 `support` 和 `sourceAnalysis.languages` 为准。依赖缺失时，对应语言为 Unsupported。',
         table('Runtime / 运行环境', 'Backend', {key: {'level': value} for key, value in contract['runtime'].items()}),
         table('Source parsing / 源码解析', 'Language', contract['languages']),
+        table('Rendering / 独立渲染', 'Format', contract['rendering']['formats']),
         table('Features / 功能', 'Feature', features),
         table('JAR project operations / 工程操作', 'Format', contract['formats']),
         table('Native Image project operations / 原生工程操作', 'Format', native),

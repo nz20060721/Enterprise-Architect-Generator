@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - Independent UML rendering (unreleased)
+
+- Render seven diagram families from legacy JSON, IR v1/v2 and supported Jet/SQLite projects. Added SVG, offline HTML, optional JAR PNG and outlined PDF.
+- Added list-diagrams, render, render-check, MCP tools, typed SDK methods, visual diagnostics, self views and structural regression tests.
+- Preserve long source flow labels in notes when the display name exceeds the IR limit. Existing license terms remain unchanged.
+
 ## 0.9.0 - Reliability and contract validation
 
 - Share a versioned capability contract across CLI, MCP, SDK and JSON Schema. Probe parser dependencies, distinguish Native Image from JAR evidence and report Jet 4 structural updates.

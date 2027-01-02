@@ -151,3 +151,7 @@ The [generated matrix](compatibility.md) comes from `result.schema["x-ea-contrac
 `generate` checks the template family, required tables and types, root and blank state. SQLite also runs integrity and foreign key checks. Jet checks readable model tables and uses Jackcess for the staged write. A bad template returns `INVALID_TEMPLATE` (4). An occupied output returns `OUTPUT_EXISTS` (5). The staged file is reopened before publication. Use a closed, trusted blank template.
 
 `check` reports `status: "pass"` or `"warning"` and `warningCount` on success. Layout warnings include overlaps and approximate crossings. Broken references, duplicate GUIDs and invalid rectangles fail with `INVALID_PROJECT` (4). Errors use the existing `ok: false` envelope with `error.status: "error"` for `check`. A valid EA package and its browser object share one GUID.
+
+## Independent rendering / 独立渲染
+
+Run `list-diagrams INPUT --json`, then `render-check INPUT --json` and `render INPUT --diagram-id ID --output selected.svg --json`. See [options](rendering.md) and [diagnostics](rendering-diagnostics.md).

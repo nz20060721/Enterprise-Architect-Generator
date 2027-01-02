@@ -22,6 +22,17 @@ class SDKTest(unittest.TestCase):
             else:
                 assert any('JVM' in str(w.message) for w in emitted)
 
+    def test_render(self):
+        project = Project.from_json(ROOT / 'examples/dealership-service.json', self.engine)
+        self.assertEqual(7, project.render_check()['diagramCount'])
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory) / '预览 文件.html'
+            project.render(out, theme='dark')
+            self.assertEqual(7, out.read_text('utf8').count('<svg'))
+            with self.assertRaises(EngineError) as error:
+                project.render(out)
+            self.assertEqual('OUTPUT_EXISTS', error.exception.code)
+
     def test_version_and_protocol(self):
         caps = self.engine.capabilities()
         self.assertEqual(__version__, caps['version'])
@@ -44,6 +55,12 @@ class SDKTest(unittest.TestCase):
                 target = root / ('中文 项目.' + ext)
                 base = ROOT / 'target/native-fixtures' / ('blank.eapx' if ext == 'eap' else 'blank.qea')
                 project.generate(base, target)
+                opened = Project.open(target, self.engine)
+                diagram = opened.list_diagrams()['diagrams'][0]['id']
+                svg = root / ('中文 预览 ' + ext + '.svg')
+                opened.render(svg, diagram_id=diagram)
+                self.assertIn('<svg', svg.read_text('utf8'))
+                self.assertEqual('preserve', opened.render_check()['strategy'])
                 stored = self.engine.export(target)
                 self.assertIn('图书馆', [e['name'] for e in stored['elements']])
                 check = self.engine.check(target)

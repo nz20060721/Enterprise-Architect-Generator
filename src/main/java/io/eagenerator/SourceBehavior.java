@@ -160,6 +160,10 @@ final class SourceBehavior {
         String node(String key, String type, String label, String notes) {
             if (elements.size() >= MAX_MEMBERS) throw limit("source graph elements", MAX_MEMBERS);
             String node = id("flow", scope + ":" + key);
+            if (label.length() > 255) {
+                notes = label + "\n" + java.util.Objects.toString(notes, "");
+                label = label.substring(0, label.offsetByCodePoints(0, 120)) + "…";
+            }
             elements.add(new Definition(node, packages.get(root.owner.module()), type, clean(label), notes, null, null, null, null));
             placements.add(new Placement(node, null, null));
             return node;

@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.eagenerator</groupId>
   <artifactId>ea-generator</artifactId>
-  <version>0.9.0</version>
+  <version>0.10.0</version>
   <licenses>
     <license>
       <name>MIT + No Claude (MITNC-1.0)</name>

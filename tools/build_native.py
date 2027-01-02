@@ -19,7 +19,7 @@ def main():
     # Resource reachability is declared in the packaged META-INF/native-image
     # resource-config.json. In particular, do not pass shell regex metacharacters
     # through the Windows native-image.CMD launcher.
-    subprocess.run([native_image, '--no-fallback', '-H:ConfigurationFileDirectories=' + str(METADATA),
+    subprocess.run([native_image, '--no-fallback', '--initialize-at-build-time=io.eagenerator.RenderCommand', '-H:ConfigurationFileDirectories=' + str(METADATA),
                     '-jar', str(TARGET / 'ea-generator.jar'),
                     '-o', str(TARGET / 'ea-gen')], cwd=str(ROOT), check=True)
 
